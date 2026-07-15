@@ -1,0 +1,6 @@
+{
+  "name": "Real Estate Admin Dashboard",
+  "description": "Comprehensive administrator panel for managing property development projects, locations, floor plans, and overview statistics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

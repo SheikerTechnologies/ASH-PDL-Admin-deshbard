@@ -1,0 +1,481 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import React, { useState } from 'react';
+import { 
+  Plus, 
+  Pencil, 
+  Trash2, 
+  FileText, 
+  Image as ImageIcon, 
+  ArrowLeft, 
+  UploadCloud, 
+  Check, 
+  Loader2, 
+  Calendar, 
+  X,
+  Sparkles,
+  ExternalLink,
+  Layers,
+  FileDown
+} from 'lucide-react';
+import ConfirmDialog from './ConfirmDialog';
+
+// Preset pool of stunning architectural/floor plan drawings and buildings
+const DESIGN_PRESET_IMAGES = [
+  'https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=800&q=80', // Concrete Columns
+  'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80', // Modern Exterior
+  'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=800&q=80', // Office Tower Structure
+  'https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=800&q=80', // Balcony Elevation
+  'https://images.unsplash.com/photo-1600573472591-ee6b68d14c68?auto=format&fit=crop&w=800&q=80', // Premium Mansion Draft
+  'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=800&q=80'  // Luxury Framing
+];
+
+// Dummy PDF document options to prefill
+const PRESET_PDFS = [
+  { label: 'Standard Architectural Blueprint (PDF)', url: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf' },
+  { label: 'Structural Assessment & Safety Rules (PDF)', url: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf' },
+  { label: 'MEP (Mechanical, Electrical, Plumbing) Specs (PDF)', url: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf' }
+];
+
+export default function LayoutDesignsTab({ 
+  layouts = [], 
+  onSaveLayout, 
+  onDeleteLayout, 
+  triggerToast 
+}) {
+  // Navigation states: 'list' | 'form'
+  const [view, setView] = useState('list');
+  const [editingLayout, setEditingLayout] = useState(null);
+  const [deleteConfirmLayout, setDeleteConfirmLayout] = useState(null);
+
+  // Form Fields
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [imageUrl, setImageUrl] = useState('');
+  const [pdfUrl, setPdfUrl] = useState('');
+
+  // Simulated upload statuses
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const [isUploadingPdf, setIsUploadingPdf] = useState(false);
+  const [imageDragActive, setImageDragActive] = useState(false);
+  const [pdfDragActive, setPdfDragActive] = useState(false);
+
+  // Enter Adding View
+  const handleAddNewTrigger = () => {
+    setEditingLayout(null);
+    setTitle('');
+    setDescription('');
+    setImageUrl('');
+    setPdfUrl('');
+    setView('form');
+  };
+
+  // Enter Editing View
+  const handleEditTrigger = (layout) => {
+    setEditingLayout(layout);
+    setTitle(layout.title || '');
+    setDescription(layout.description || '');
+    setImageUrl(layout.image || '');
+    setPdfUrl(layout.pdfUrl || '');
+    setView('form');
+  };
+
+  // Process Form submission
+  const handleSubmit = (e) => {
+    e.preventDefault();
+
+    if (!title.trim()) {
+      if (triggerToast) triggerToast('Please enter a design layout title.');
+      return;
+    }
+    if (!imageUrl.trim()) {
+      if (triggerToast) triggerToast('Please specify a cover image URL.');
+      return;
+    }
+    if (!pdfUrl.trim()) {
+      if (triggerToast) triggerToast('Please specify a PDF link URL.');
+      return;
+    }
+
+    const payload = {
+      id: editingLayout ? editingLayout.id : `layout-${Date.now()}`,
+      title: title.trim(),
+      description: description.trim(),
+      image: imageUrl.trim(),
+      pdfUrl: pdfUrl.trim(),
+      createdAt: editingLayout ? editingLayout.createdAt : new Date().toISOString()
+    };
+
+    onSaveLayout(payload);
+    setView('list');
+    setEditingLayout(null);
+  };
+
+  // Simulated Cover Image Upload
+  const handleSimulateImageUpload = () => {
+    setIsUploadingImage(true);
+    setTimeout(() => {
+      const chosenUrl = DESIGN_PRESET_IMAGES[Math.floor(Math.random() * DESIGN_PRESET_IMAGES.length)];
+      setImageUrl(chosenUrl);
+      setIsUploadingImage(false);
+      if (triggerToast) triggerToast('Stunning layout blueprint render selected!');
+    }, 1000);
+  };
+
+  // Simulated PDF Doc Upload
+  const handleSimulatePdfUpload = () => {
+    setIsUploadingPdf(true);
+    setTimeout(() => {
+      const chosenPdf = PRESET_PDFS[Math.floor(Math.random() * PRESET_PDFS.length)].url;
+      setPdfUrl(chosenPdf);
+      setIsUploadingPdf(false);
+      if (triggerToast) triggerToast('Architectural PDF document successfully linked.');
+    }, 1200);
+  };
+
+  return (
+    <div id="layout-designs-root" className="space-y-6 font-sans">
+      
+      {/* View 1: Management list dashboard */}
+      {view === 'list' && (
+        <div className="space-y-6">
+          
+          {/* Header */}
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-slate-900/60 p-6 border border-slate-800 rounded-2xl">
+            <div className="space-y-1">
+              <h2 className="text-xl font-bold text-slate-100 tracking-tight flex items-center gap-2">
+                <Layers className="w-5 h-5 text-indigo-400" />
+                <span>Page Layout Designs</span>
+              </h2>
+              <p className="text-xs text-slate-400 max-w-xl">
+                Create and present architectural page layouts combining an image preview, detailed text descriptions, and downloadable PDF file links for clients and construction teams.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleAddNewTrigger}
+              className="px-4 py-2.5 bg-indigo-500 hover:bg-indigo-600 text-slate-950 font-bold rounded-xl text-xs flex items-center gap-2 shadow-lg shadow-indigo-500/10 transition-all cursor-pointer whitespace-nowrap"
+            >
+              <Plus className="w-4 h-4 stroke-[2.5]" />
+              <span>Create Layout Design</span>
+            </button>
+          </div>
+
+          {/* Grid Layouts display */}
+          {layouts.length === 0 ? (
+            <div className="bg-slate-900/30 border border-slate-800/80 rounded-2xl py-20 px-4 text-center">
+              <div className="w-16 h-16 bg-slate-950/80 rounded-full flex items-center justify-center border border-slate-800/80 mx-auto mb-4 text-slate-600">
+                <FileText className="w-7 h-7" />
+              </div>
+              <h3 className="text-sm font-semibold text-slate-300">No Layout Designs Registered</h3>
+              <p className="text-xs text-slate-500 max-w-md mx-auto mt-1.5">
+                Click "Create Layout Design" above to establish your first downloadable structural blueprint and PDF attachment file!
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {layouts.map((layout) => (
+                <div 
+                  key={layout.id}
+                  className="bg-slate-900 border border-slate-800/80 hover:border-slate-700/80 rounded-2xl overflow-hidden transition-all duration-300 group flex flex-col justify-between shadow-md"
+                >
+                  <div>
+                    {/* Cover image preview banner */}
+                    <div className="relative aspect-video bg-slate-950 overflow-hidden border-b border-slate-800">
+                      {layout.image ? (
+                        <img 
+                          src={layout.image} 
+                          alt={layout.title}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-slate-700">
+                          <ImageIcon className="w-8 h-8" />
+                        </div>
+                      )}
+
+                      {/* PDF Available tag */}
+                      <div className="absolute top-3 right-3 bg-red-500/90 backdrop-blur-md border border-red-400/30 px-2 py-0.5 rounded text-[9px] font-extrabold text-white flex items-center gap-1 uppercase tracking-wider">
+                        <FileText className="w-3 h-3" />
+                        <span>PDF Available</span>
+                      </div>
+                    </div>
+
+                    {/* Content Section */}
+                    <div className="p-5 space-y-3">
+                      <div className="flex items-center gap-2 text-[10px] text-slate-500 font-mono">
+                        <Calendar className="w-3.5 h-3.5 text-slate-600" />
+                        <span>
+                          {new Date(layout.createdAt).toLocaleDateString(undefined, { 
+                            year: 'numeric', 
+                            month: 'short', 
+                            day: 'numeric' 
+                          })}
+                        </span>
+                      </div>
+
+                      <h3 className="text-sm font-bold text-slate-100 leading-snug group-hover:text-indigo-400 transition-colors">
+                        {layout.title}
+                      </h3>
+
+                      {layout.description && (
+                        <p className="text-xs text-slate-400 leading-relaxed line-clamp-3">
+                          {layout.description}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Actions Column/Footer */}
+                  <div className="p-5 pt-3 border-t border-slate-800/60 bg-slate-950/40 space-y-3.5">
+                    
+                    {/* Real Downloadable PDF link */}
+                    {layout.pdfUrl && (
+                      <a 
+                        href={layout.pdfUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="w-full py-2 bg-red-950/30 hover:bg-red-950/60 text-red-400 hover:text-red-300 border border-red-900/60 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2"
+                      >
+                        <FileDown className="w-3.5 h-3.5 shrink-0" />
+                        <span>View Architectural PDF</span>
+                        <ExternalLink className="w-3 h-3 opacity-60 ml-0.5" />
+                      </a>
+                    )}
+
+                    <div className="flex items-center justify-between gap-3 text-[10px] font-bold text-slate-500 font-mono">
+                      <span>ID: {layout.id}</span>
+                      
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleEditTrigger(layout)}
+                          className="p-2 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-indigo-400 rounded-lg border border-slate-800 transition-all cursor-pointer"
+                          title="Edit Layout details"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeleteConfirmLayout(layout)}
+                          className="p-2 bg-slate-900 hover:bg-red-950/50 text-slate-500 hover:text-red-400 rounded-lg border border-slate-800 hover:border-red-900 transition-all cursor-pointer"
+                          title="Remove Layout Design"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* View 2: Form creator/editor */}
+      {view === 'form' && (
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl animate-fade-in">
+          
+          {/* Form Header */}
+          <div className="p-6 border-b border-slate-800 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-slate-950/50">
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setView('list')}
+                className="p-2 bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white rounded-lg border border-slate-800 transition-all cursor-pointer"
+              >
+                <ArrowLeft className="w-4 h-4" />
+              </button>
+              <div>
+                <h3 className="text-md font-bold text-slate-100">
+                  {editingLayout ? `Edit "${editingLayout.title}"` : 'Create Layout Design'}
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  Establish a beautiful page template linking real blueprints with downloadable files
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Form */}
+          <form onSubmit={handleSubmit} className="p-6 space-y-6">
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              
+              {/* Left Column: Core Fields */}
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider">
+                    Layout Title <span className="text-red-400">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Mechanical Vent Shaft Distribution plan"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-800 hover:border-slate-700 focus:border-indigo-500 rounded-xl px-4 py-3 text-sm text-slate-100 placeholder:text-slate-700 focus:outline-none transition-all font-medium"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider">
+                    Description / Story <span className="text-red-400">*</span>
+                  </label>
+                  <textarea
+                    rows={5}
+                    required
+                    placeholder="Provide professional notes explaining the structural measurements, design specifications, and safety guidelines shown inside this plan layout..."
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-800 hover:border-slate-700 focus:border-indigo-500 rounded-xl px-4 py-3 text-sm text-slate-200 placeholder:text-slate-700 focus:outline-none transition-all leading-relaxed resize-none"
+                  />
+                </div>
+              </div>
+
+              {/* Right Column: Files & Uploaders */}
+              <div className="space-y-4">
+                
+                {/* Image Section */}
+                <div className="space-y-3 bg-slate-950/40 p-4 border border-slate-800/80 rounded-2xl">
+                  <div className="flex items-center justify-between">
+                    <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider">
+                      1. Cover Image Preview <span className="text-red-400">*</span>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={handleSimulateImageUpload}
+                      className="text-[10px] font-bold text-indigo-400 hover:text-indigo-300 flex items-center gap-1"
+                    >
+                      {isUploadingImage ? (
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                      ) : (
+                        <UploadCloud className="w-3 h-3" />
+                      )}
+                      <span>Mock Upload Cover</span>
+                    </button>
+                  </div>
+                  
+                  <input
+                    type="url"
+                    required
+                    placeholder="https://images.unsplash.com/photo-..."
+                    value={imageUrl}
+                    onChange={(e) => setImageUrl(e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-850 hover:border-slate-750 focus:border-indigo-500 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none transition-all font-mono"
+                  />
+
+                  {imageUrl && (
+                    <div className="relative aspect-video rounded-xl overflow-hidden border border-slate-800 bg-slate-950">
+                      <img 
+                        src={imageUrl} 
+                        alt="Preview" 
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setImageUrl('')}
+                        className="absolute top-2 right-2 p-1.5 bg-slate-950/80 text-red-400 hover:text-red-300 border border-slate-800 rounded-lg transition-colors cursor-pointer"
+                        title="Remove Image"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* PDF Link Section */}
+                <div className="space-y-3 bg-slate-950/40 p-4 border border-slate-800/80 rounded-2xl">
+                  <div className="flex items-center justify-between">
+                    <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider">
+                      2. Architectural PDF Link <span className="text-red-400">*</span>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={handleSimulatePdfUpload}
+                      className="text-[10px] font-bold text-red-400 hover:text-red-300 flex items-center gap-1"
+                    >
+                      {isUploadingPdf ? (
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                      ) : (
+                        <FileText className="w-3 h-3" />
+                      )}
+                      <span>Mock Upload PDF</span>
+                    </button>
+                  </div>
+
+                  <input
+                    type="url"
+                    required
+                    placeholder="https://example.com/assets/blueprint.pdf"
+                    value={pdfUrl}
+                    onChange={(e) => setPdfUrl(e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-850 hover:border-slate-750 focus:border-indigo-500 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none transition-all font-mono"
+                  />
+
+                  {pdfUrl && (
+                    <div className="bg-slate-950 border border-slate-850 rounded-xl p-3 flex items-center justify-between gap-3 text-xs text-slate-400">
+                      <div className="flex items-center gap-2 truncate">
+                        <FileText className="w-4 h-4 text-red-500 shrink-0" />
+                        <span className="truncate font-mono text-[11px] text-slate-300">{pdfUrl}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setPdfUrl('')}
+                        className="p-1 text-slate-500 hover:text-red-400 hover:bg-slate-900 rounded-md transition-colors"
+                        title="Remove PDF"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+              </div>
+
+            </div>
+
+            {/* Footer Buttons */}
+            <div className="pt-6 border-t border-slate-800/60 flex items-center justify-end gap-3 bg-slate-950/20 p-6 -mx-6 -mb-6">
+              <button
+                type="button"
+                onClick={() => setView('list')}
+                className="px-4 py-2.5 bg-slate-900 hover:bg-slate-850 text-slate-400 hover:text-slate-200 text-xs font-bold rounded-xl border border-slate-800 transition-all cursor-pointer"
+              >
+                Cancel & Back
+              </button>
+              <button
+                type="submit"
+                className="px-5 py-2.5 bg-indigo-500 hover:bg-indigo-600 text-slate-950 font-bold rounded-xl text-xs flex items-center gap-2 shadow-lg shadow-indigo-500/10 transition-all cursor-pointer"
+              >
+                <Check className="w-4 h-4 stroke-[2.5]" />
+                <span>{editingLayout ? 'Save Changes' : 'Publish Layout Design'}</span>
+              </button>
+            </div>
+
+          </form>
+
+        </div>
+      )}
+
+      <ConfirmDialog
+        isOpen={!!deleteConfirmLayout}
+        title="Delete Layout Design?"
+        message={`Are you sure you want to delete "${deleteConfirmLayout?.title}"? The layout details and PDF file connection will be permanently removed.`}
+        onConfirm={() => {
+          onDeleteLayout(deleteConfirmLayout.id);
+          setDeleteConfirmLayout(null);
+        }}
+        onCancel={() => setDeleteConfirmLayout(null)}
+      />
+
+    </div>
+  );
+}
