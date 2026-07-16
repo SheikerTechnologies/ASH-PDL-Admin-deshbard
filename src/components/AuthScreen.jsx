@@ -23,24 +23,20 @@ export default function AuthScreen({ onLoginSuccess }) {
  const handleLogin = async (e) => {
   e.preventDefault();
 
+  setLoading(true);
   setError("");
   setSuccess("");
-  setLoading(true);
 
   try {
-    await axiosInstance.post("/login", {
+    const { data } = await axiosInstance.post("/login", {
       email,
       password,
     });
 
-    const verify = await axiosInstance.get("/verify-token");
+    onLoginSuccess(data.user);
 
-    
-    if (verify.data.success) {
-      onLoginSuccess(verify.data.user);
-      setEmail("");
-setPassword("");
-    }
+    setEmail("");
+    setPassword("");
   } catch (err) {
     setError(
       err.response?.data?.message || "Login failed."

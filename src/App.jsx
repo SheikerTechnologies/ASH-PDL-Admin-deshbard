@@ -23,6 +23,7 @@ import ContactFormTab from './components/ContactFormTab';
 import InquiriesListTab from './components/InquiriesListTab';
 import ConfirmDialog from './components/ConfirmDialog';
 import { Check } from 'lucide-react';
+import axiosInstance from './api/axios';
 
 export default function App() {
   // const [adminEmail, setAdminEmail] = useState(null);
@@ -48,80 +49,27 @@ const [checkingAuth, setCheckingAuth] = useState(true);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState(null);
 
-const API_URL = import.meta.env.VITE_API_URL;
+
 
   // Load Admin Session & Data on Mount
   useEffect(() => {
-     const verifyLogin = async () => {
+  const verifyLogin = async () => {
     try {
-      const res = await fetch(`${API_URL}/verify-token`, {
-        credentials: "include",
-      });
-
-      const data = await res.json();
+      const { data } = await axiosInstance.get("/verify-token");
 
       if (data.success) {
         setAdmin(data.user);
       }
-    } catch (error) {
-      console.log(error);
+    } catch (err) {
+      console.log("Not logged in");
+      setAdmin(null);
     } finally {
       setCheckingAuth(false);
     }
   };
 
   verifyLogin();
-
-    // Load Projects
-    const storedProjects = localStorage.getItem('apex_projects');
-    if (storedProjects) {
-      setProjects(JSON.parse(storedProjects));
-    } else {
-      // Seed with initial projects
-      setProjects(INITIAL_PROJECTS);
-      localStorage.setItem('apex_projects', JSON.stringify(INITIAL_PROJECTS));
-    }
-
-    // Load Blogs
-    const storedBlogs = localStorage.getItem('apex_blogs');
-    if (storedBlogs) {
-      setBlogs(JSON.parse(storedBlogs));
-    } else {
-      // Seed with initial blogs
-      setBlogs(INITIAL_BLOGS);
-      localStorage.setItem('apex_blogs', JSON.stringify(INITIAL_BLOGS));
-    }
-
-    // Load Designs
-    const storedDesigns = localStorage.getItem('apex_designs');
-    if (storedDesigns) {
-      setDesigns(JSON.parse(storedDesigns));
-    } else {
-      // Seed with initial designs
-      setDesigns(INITIAL_DESIGNS);
-      localStorage.setItem('apex_designs', JSON.stringify(INITIAL_DESIGNS));
-    }
-
-    // Load Layouts
-    const storedLayouts = localStorage.getItem('apex_layouts');
-    if (storedLayouts) {
-      setLayouts(JSON.parse(storedLayouts));
-    } else {
-      // Seed with initial layouts
-      setLayouts(INITIAL_LAYOUTS);
-      localStorage.setItem('apex_layouts', JSON.stringify(INITIAL_LAYOUTS));
-    }
-
-    // Load Inquiries
-    const storedInquiries = localStorage.getItem('apex_inquiries');
-    if (storedInquiries) {
-      setInquiries(JSON.parse(storedInquiries));
-    } else {
-      // Seed with initial inquiries
-      setInquiries(INITIAL_INQUIRIES);
-      localStorage.setItem('apex_inquiries', JSON.stringify(INITIAL_INQUIRIES));
-    }
-  }, [API_URL]);
+}, []);
 
   // Sync to local storage on project updates
   const syncProjects = (updatedList) => {
@@ -168,10 +116,7 @@ const API_URL = import.meta.env.VITE_API_URL;
 
   const handleLogout = async () => {
   try {
-    await fetch(`${API_URL}/logout`, {
-      method: "POST",
-      credentials: "include",
-    });
+    await axiosInstance.post("/logout");
 
     setAdmin(null);
 
