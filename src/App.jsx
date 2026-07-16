@@ -8,7 +8,7 @@ import { INITIAL_PROJECTS } from './data/mockData';
 import { INITIAL_BLOGS } from './data/mockBlogs';
 import { INITIAL_DESIGNS } from './data/mockDesigns';
 import { INITIAL_LAYOUTS } from './data/mockLayouts';
-import { INITIAL_INQUIRIES } from './data/mockInquiries';
+
 import AuthScreen from './components/AuthScreen';
 import Sidebar from './components/Sidebar';
 import OverviewTab from './components/OverviewTab';
@@ -60,8 +60,7 @@ const [checkingAuth, setCheckingAuth] = useState(true);
       if (data.success) {
         setAdmin(data.user);
       }
-    } catch (err) {
-      console.log("Not logged in");
+    } catch {
       setAdmin(null);
     } finally {
       setCheckingAuth(false);
@@ -69,7 +68,20 @@ const [checkingAuth, setCheckingAuth] = useState(true);
   };
 
   verifyLogin();
+  loadInquiries();
 }, []);
+
+const loadInquiries = async () => {
+  try {
+    const { data } = await axiosInstance.get("/inquiries");
+
+    console.log(data);
+
+    setInquiries(data.inquiries);
+  } catch (err) {
+    console.log(err);
+  }
+};
 
   // Sync to local storage on project updates
   const syncProjects = (updatedList) => {
@@ -96,10 +108,7 @@ const [checkingAuth, setCheckingAuth] = useState(true);
   };
 
   // Sync to local storage on inquiry updates
-  const syncInquiries = (updatedList) => {
-    setInquiries(updatedList);
-    localStorage.setItem('apex_inquiries', JSON.stringify(updatedList));
-  };
+  
 
   // Toast notifier
   const triggerToast = (msg) => {
@@ -253,27 +262,45 @@ const [checkingAuth, setCheckingAuth] = useState(true);
   };
 
   // Inquiry managers
-  const handleSaveInquiry = (newInq) => {
-    const updatedList = [newInq, ...inquiries];
-    syncInquiries(updatedList);
-    triggerToast('Inquiry received! Check the "Client Inquiries" tab.');
-  };
+  const handleSaveInquiry = async (newInq) => {
+  try {
+    const { data } = await axiosInstance.post("/inquiries", newInq);
 
-  const handleUpdateInquiryStatus = (id, newStatus) => {
-    const updatedList = inquiries.map((i) => (i.id === id ? { ...i, status: newStatus } : i));
-    syncInquiries(updatedList);
-  };
+    setInquiries((prev) => [data, ...prev]);
 
-  const handleDeleteInquiry = (id) => {
-    const updatedList = inquiries.filter((i) => i.id !== id);
-    syncInquiries(updatedList);
-    triggerToast('Inquiry successfully removed.');
-  };
+    triggerToast("Inquiry received!");
+  } catch (err) {
+    console.log(err);
+  }
+};
 
-  const handleReSeedInquiries = () => {
-    syncInquiries(INITIAL_INQUIRIES);
-    triggerToast('Demo inquiries loaded successfully.');
-  };
+  const handleUpdateInquiryStatus = async (id, newStatus) => {
+  try {
+    await axiosInstance.patch(`/inquiries/${id}`, {
+      status: newStatus,
+    });
+
+    await loadInquiries();
+
+    triggerToast("Status updated.");
+  } catch (err) {
+    console.log(err);
+  }
+};
+
+  const handleDeleteInquiry = async (id) => {
+  try {
+    await axiosInstance.delete(`/inquiries/${id}`);
+
+    await loadInquiries();
+
+    triggerToast("Inquiry deleted.");
+  } catch (err) {
+    console.log(err);
+  }
+};
+
+  
 
   // If not logged in, render Auth Screen
   if (checkingAuth) {
@@ -357,13 +384,13 @@ if (!admin) {
           )}
 
           {activeTab === 'inquiries' && (
-            <InquiriesListTab
-              inquiries={inquiries}
-              onUpdateStatus={handleUpdateInquiryStatus}
-              onDeleteInquiry={handleDeleteInquiry}
-              onReSeedInquiries={handleReSeedInquiries}
-            />
-          )}
+          
+  <InquiriesListTab
+    inquiries={inquiries}
+    onUpdateStatus={handleUpdateInquiryStatus}
+    onDeleteInquiry={handleDeleteInquiry}
+  />
+)}          
 
           {activeTab === 'projects' && (
             <ProjectsListTab

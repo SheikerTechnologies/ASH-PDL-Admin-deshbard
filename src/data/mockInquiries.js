@@ -16,11 +16,11 @@ export const INITIAL_INQUIRIES = [
   },
   {
     id: 'inquiry-2',
-    firstName: 'Fariha',
-    lastName: 'Ahmed',
-    email: 'fariha.ahmed@example.com',
-    phone: '+880 1819-556677',
-    message: 'Looking for a premium penthouse with 360-degree views and private terrace pool access. Please let me know if there are any available units in your Banani portfolio.',
+      firstName: 'Fariha',
+      lastName: 'Ahmed',
+      email: 'fariha.ahmed@example.com',
+      phone: '+880 1819-556677',
+      message: 'Looking for a premium penthouse with 360-degree views and private terrace pool access. Please let me know if there are any available units in your Banani portfolio.',
     status: 'Contacted',
     submittedAt: '2026-07-13T14:15:00-07:00'
   },

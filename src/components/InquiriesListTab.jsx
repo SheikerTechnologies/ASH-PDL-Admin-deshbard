@@ -9,13 +9,13 @@ import {
   Search, 
   Trash2, 
   Clock, 
-  User, 
+ 
   Mail, 
   Phone, 
-  Landmark, 
-  Maximize, 
+  
+  
   Eye, 
-  CheckCircle, 
+  
   X, 
   Filter, 
   MessageSquare,
@@ -201,7 +201,7 @@ export default function InquiriesListTab({
               </thead>
               <tbody className="divide-y divide-slate-800/60">
                 {filteredInquiries.map((inq) => (
-                  <tr key={inq.id} className="hover:bg-slate-950/30 transition-colors group">
+                  <tr key={inq._id} className="hover:bg-slate-950/30 transition-colors group">
                     
                     {/* Client Profile Column */}
                     <td className="py-4 px-6">
@@ -235,7 +235,7 @@ export default function InquiriesListTab({
                         </p>
                         <span className="text-[10px] text-slate-500 flex items-center gap-1">
                           <Clock className="w-3 h-3 shrink-0" />
-                          {formatDate(inq.submittedAt)}
+                          {formatDate(inq.createdAt)}
                         </span>
                       </div>
                     </td>
@@ -261,7 +261,7 @@ export default function InquiriesListTab({
 
                         <select
                           value={inq.status}
-                          onChange={(e) => onUpdateStatus(inq.id, e.target.value)}
+                          onChange={(e) => onUpdateStatus(inq._id, e.target.value)}
                           className="text-[10px] font-bold bg-slate-950 border border-slate-800 text-slate-300 rounded-lg py-1.5 px-2 focus:outline-none transition-all cursor-pointer"
                         >
                           <option value="Unread">Unread</option>
@@ -271,7 +271,7 @@ export default function InquiriesListTab({
 
                         <button
                           type="button"
-                          onClick={() => onDeleteInquiry(inq.id)}
+                          onClick={() => onDeleteInquiry(inq._id)}
                           className="p-1.5 bg-slate-950 hover:bg-red-950/20 text-slate-500 hover:text-red-400 border border-slate-800 hover:border-red-900/40 rounded-lg transition-all cursor-pointer"
                           title="Delete Lead"
                         >
@@ -314,7 +314,8 @@ export default function InquiriesListTab({
               {/* Header Profile Name */}
               <div className="flex items-start gap-4">
                 <div className="w-12 h-12 rounded-2xl bg-indigo-950 border border-indigo-800/40 flex items-center justify-center text-indigo-400 font-bold text-lg uppercase">
-                  {selectedInquiry.firstName[0]}{selectedInquiry.lastName[0]}
+                 {selectedInquiry.firstName?.[0]}
+{selectedInquiry.lastName?.[0]}
                 </div>
                 <div className="space-y-1">
                   <h4 className="text-base font-bold text-white tracking-wide">
@@ -322,7 +323,7 @@ export default function InquiriesListTab({
                   </h4>
                   <p className="text-[10px] text-slate-500 flex items-center gap-1">
                     <Calendar className="w-3 h-3" />
-                    <span>Submitted {formatDate(selectedInquiry.submittedAt)}</span>
+                    <span>Submitted {formatDate(selectedInquiry.createdAt)}</span>
                   </p>
                 </div>
               </div>
@@ -341,7 +342,7 @@ export default function InquiriesListTab({
                         key={st}
                         type="button"
                         onClick={() => {
-                          onUpdateStatus(selectedInquiry.id, st);
+                          onUpdateStatus(selectedInquiry._id, st);
                           setSelectedInquiry(prev => ({ ...prev, status: st }));
                         }}
                         className={`px-2 py-1 text-[9px] font-bold rounded-md transition-colors cursor-pointer ${
@@ -400,7 +401,7 @@ export default function InquiriesListTab({
               <button
                 type="button"
                 onClick={() => {
-                  onDeleteInquiry(selectedInquiry.id);
+                  onDeleteInquiry(selectedInquiry._id);
                   setSelectedInquiry(null);
                 }}
                 className="py-2 px-3 text-[11px] font-bold text-red-400 bg-red-950/20 hover:bg-red-900/30 rounded-lg flex items-center gap-1 transition-colors cursor-pointer border border-red-900/30"
