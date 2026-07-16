@@ -3,7 +3,12 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from "react";
+import {
+  useQuery,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { INITIAL_PROJECTS } from './data/mockData';
 import { INITIAL_BLOGS } from './data/mockBlogs';
 import { INITIAL_DESIGNS } from './data/mockDesigns';
@@ -34,7 +39,7 @@ const [checkingAuth, setCheckingAuth] = useState(true);
   const [blogs, setBlogs] = useState([]);
   const [designs, setDesigns] = useState([]);
   const [layouts, setLayouts] = useState([]);
-  const [inquiries, setInquiries] = useState([]);
+ 
   const [activeTab, setActiveTab] = useState('overview');
   
   // Projects State
@@ -48,11 +53,11 @@ const [checkingAuth, setCheckingAuth] = useState(true);
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState(null);
-
+const queryClient = useQueryClient();
 
 
   // Load Admin Session & Data on Mount
-  useEffect(() => {
+ useEffect(() => {
   const verifyLogin = async () => {
     try {
       const { data } = await axiosInstance.get("/verify-token");
@@ -68,20 +73,18 @@ const [checkingAuth, setCheckingAuth] = useState(true);
   };
 
   verifyLogin();
-  loadInquiries();
 }, []);
 
-const loadInquiries = async () => {
-  try {
+const {
+  data: inquiries = [],
+  isLoading: inquiriesLoading,
+} = useQuery({
+  queryKey: ["inquiries"],
+  queryFn: async () => {
     const { data } = await axiosInstance.get("/inquiries");
-
-    console.log(data);
-
-    setInquiries(data.inquiries);
-  } catch (err) {
-    console.log(err);
-  }
-};
+    return data.inquiries;
+  },
+});
 
   // Sync to local storage on project updates
   const syncProjects = (updatedList) => {
@@ -262,42 +265,72 @@ const loadInquiries = async () => {
   };
 
   // Inquiry managers
-  const handleSaveInquiry = async (newInq) => {
-  try {
-    const { data } = await axiosInstance.post("/inquiries", newInq);
+  const saveInquiryMutation = useMutation({
+  mutationFn: (newInquiry) =>
+    axiosInstance.post("/inquiries", newInquiry),
 
-    setInquiries((prev) => [data, ...prev]);
-
-    triggerToast("Inquiry received!");
-  } catch (err) {
-    console.log(err);
-  }
-};
-
-  const handleUpdateInquiryStatus = async (id, newStatus) => {
-  try {
-    await axiosInstance.patch(`/inquiries/${id}`, {
-      status: newStatus,
+  onSuccess: () => {
+    queryClient.invalidateQueries({
+      queryKey: ["inquiries"],
     });
 
-    await loadInquiries();
+    triggerToast("Inquiry received!");
+  },
 
-    triggerToast("Status updated.");
-  } catch (err) {
+  onError: (err) => {
     console.log(err);
-  }
+  },
+});
+
+const handleSaveInquiry = (newInq) => {
+  saveInquiryMutation.mutate(newInq);
 };
 
-  const handleDeleteInquiry = async (id) => {
-  try {
-    await axiosInstance.delete(`/inquiries/${id}`);
+  const updateInquiryMutation = useMutation({
+  mutationFn: ({ id, status }) =>
+    axiosInstance.patch(`/inquiries/${id}`, {
+      status,
+    }),
 
-    await loadInquiries();
+  onSuccess: () => {
+    queryClient.invalidateQueries({
+      queryKey: ["inquiries"],
+    });
+
+    triggerToast("Status updated.");
+  },
+
+  onError: (err) => {
+    console.log(err);
+  },
+});
+
+const handleUpdateInquiryStatus = (id, newStatus) => {
+  updateInquiryMutation.mutate({
+    id,
+    status: newStatus,
+  });
+};
+
+  const deleteInquiryMutation = useMutation({
+  mutationFn: (id) =>
+    axiosInstance.delete(`/inquiries/${id}`),
+
+  onSuccess: () => {
+    queryClient.invalidateQueries({
+      queryKey: ["inquiries"],
+    });
 
     triggerToast("Inquiry deleted.");
-  } catch (err) {
+  },
+
+  onError: (err) => {
     console.log(err);
-  }
+  },
+});
+
+const handleDeleteInquiry = (id) => {
+  deleteInquiryMutation.mutate(id);
 };
 
   
