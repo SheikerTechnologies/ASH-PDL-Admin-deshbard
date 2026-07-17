@@ -4,6 +4,8 @@
  */
 
 import React, { useState, useMemo } from 'react';
+import { useQuery } from "@tanstack/react-query";
+import axiosInstance from "../api/axios"; 
 import { 
   Inbox, 
   Search, 
@@ -24,29 +26,29 @@ import {
 } from 'lucide-react';
 
 export default function InquiriesListTab({ 
-  inquiries = [], 
+
   onUpdateStatus, 
   onDeleteInquiry, 
   onReSeedInquiries 
 }) {
-  const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState('All');
+  const [searchTerm, setSearchTerm] = useState("");
+const [statusFilter, setStatusFilter] = useState("All");
   const [selectedInquiry, setSelectedInquiry] = useState(null);
 
   // Filtered inquiries
-  const filteredInquiries = useMemo(() => {
-    return inquiries.filter(inq => {
-      const matchesSearch = 
-        `${inq.firstName} ${inq.lastName}`.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (inq.email && inq.email.toLowerCase().includes(searchTerm.toLowerCase())) ||
-        (inq.phone && inq.phone.includes(searchTerm)) ||
-        (inq.message && inq.message.toLowerCase().includes(searchTerm.toLowerCase()));
-      
-      const matchesStatus = statusFilter === 'All' || inq.status === statusFilter;
-
-      return matchesSearch && matchesStatus;
+  const { data: inquiries = [] } = useQuery({
+  queryKey: ["inquiries", searchTerm, statusFilter],
+  queryFn: async () => {
+    const { data } = await axiosInstance.get("/inquiries", {
+      params: {
+        search: searchTerm,
+        status: statusFilter,
+      },
     });
-  }, [inquiries, searchTerm, statusFilter]);
+
+    return data.inquiries;
+  },
+});
 
   // Statistics
   const stats = useMemo(() => {
@@ -176,7 +178,7 @@ export default function InquiriesListTab({
 
       {/* Main Table / Grid of Inquiries */}
       <div className="bg-slate-900 border border-slate-800/80 rounded-2xl overflow-hidden">
-        {filteredInquiries.length === 0 ? (
+        {inquiries.length === 0 ? (
           <div className="py-16 text-center space-y-3">
             <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-slate-950 border border-slate-800 text-slate-500 mx-auto">
               <Inbox className="w-5 h-5" />
@@ -200,7 +202,7 @@ export default function InquiriesListTab({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60">
-                {filteredInquiries.map((inq) => (
+                {inquiries.map((inq) => (
                   <tr key={inq._id} className="hover:bg-slate-950/30 transition-colors group">
                     
                     {/* Client Profile Column */}

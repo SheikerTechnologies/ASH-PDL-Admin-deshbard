@@ -77,7 +77,7 @@ export default function Sidebar({
           <div className="w-8 h-8 bg-indigo-500 rounded-lg flex items-center justify-center">
             <Home className="w-4 h-4 text-slate-950" />
           </div>
-          <span className="font-bold text-white text-sm">Apex Admin</span>
+          <span className="font-bold text-white text-sm">AHS-PDL</span>
         </div>
         <button
           type="button"
@@ -109,7 +109,7 @@ export default function Sidebar({
             <Home className="w-4.5 h-4.5 text-slate-950 stroke-[2]" />
           </div>
           <div>
-            <h2 className="font-bold text-white text-lg leading-none">Apex Portal</h2>
+            <h2 className="font-bold text-white text-lg leading-none">ASH-PDL</h2>
             <span className="text-[11px] text-indigo-400 font-semibold tracking-wide block mt-1">Admin Console</span>
           </div>
         </div>

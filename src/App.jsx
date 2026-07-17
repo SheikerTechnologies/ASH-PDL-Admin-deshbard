@@ -395,7 +395,7 @@ if (!admin) {
               blogs={blogs}
               designs={designs}
               layouts={layouts}
-              inquiries={inquiries}
+              
               onNavigateToProjects={() => setActiveTab('projects')}
               onNavigateToAddProject={() => {
                 setProjectToEdit(null);
