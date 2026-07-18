@@ -8,7 +8,6 @@ import {
   Search, 
   MapPin, 
   Building2, 
-  Layers, 
   Trash2, 
   Edit, 
   Eye, 
@@ -21,8 +20,7 @@ import {
 } from 'lucide-react';
 import ConfirmDialog from './ConfirmDialog';
 
-export default function ProjectsListTab({ projects, onEditProject, onDeleteProject, onBack, onAddNewProject }) {
-  const [search, setSearch] = useState('');
+export default function ProjectsListTab({ projects, Search: searchValue, setSearch, projectsLoading, onEditProject, onDeleteProject, onBack, onAddNewProject }) {
   const [statusFilter, setStatusFilter] = useState('All');
   
   // Selected project for Detailed Modal View
@@ -40,17 +38,9 @@ export default function ProjectsListTab({ projects, onEditProject, onDeleteProje
     return `৳ ${value.toLocaleString()}`;
   };
 
-  // Filtered projects (ignoring Architecture Category)
+  // Filtered projects by status only (search handled server-side)
   const filteredProjects = projects.filter((p) => {
-    const matchesSearch = 
-      p.title.toLowerCase().includes(search.toLowerCase()) ||
-      p.projectCode.toLowerCase().includes(search.toLowerCase()) ||
-      p.location.area.toLowerCase().includes(search.toLowerCase()) ||
-      p.location.city.toLowerCase().includes(search.toLowerCase());
-      
-    const matchesStatus = statusFilter === 'All' || p.status === statusFilter;
-
-    return matchesSearch && matchesStatus;
+    return statusFilter === 'All' || p.status === statusFilter;
   });
 
   return (
@@ -92,7 +82,7 @@ export default function ProjectsListTab({ projects, onEditProject, onDeleteProje
             <input
               type="text"
               placeholder="Search by Title, Code or Location..."
-              value={search}
+              value={searchValue}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full pl-9 pr-4 py-2 bg-slate-950 border border-slate-800 text-white rounded-xl placeholder:text-slate-650 focus:outline-none focus:border-indigo-500 text-xs"
             />
@@ -232,7 +222,12 @@ export default function ProjectsListTab({ projects, onEditProject, onDeleteProje
           </div>
         ))}
 
-        {filteredProjects.length === 0 && (
+        {projectsLoading && (
+          <div className="col-span-2 bg-slate-900 border border-slate-800 p-10 rounded-2xl text-center">
+            <p className="text-slate-400 font-medium text-xs">Loading projects...</p>
+          </div>
+        )}
+        {!projectsLoading && filteredProjects.length === 0 && (
           <div className="col-span-2 bg-slate-900 border border-slate-800 p-10 rounded-2xl text-center">
             <p className="text-slate-400 font-medium text-xs">No project records match your search filters.</p>
           </div>
@@ -503,7 +498,7 @@ export default function ProjectsListTab({ projects, onEditProject, onDeleteProje
         title="Delete Project Listing?"
         message={`Are you sure you want to delete "${deleteConfirmProj?.title}"? All of its specifications, gallery, and data will be permanently removed.`}
         onConfirm={() => {
-          onDeleteProject(deleteConfirmProj.id);
+          onDeleteProject(deleteConfirmProj._id);
           setDeleteConfirmProj(null);
         }}
         onCancel={() => setDeleteConfirmProj(null)}

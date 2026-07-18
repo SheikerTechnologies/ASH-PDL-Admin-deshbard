@@ -76,7 +76,7 @@ export default function App() {
 
   //  project
 
-  const { data: projects = [] } = useQuery({
+  const { data: projects = [], isLoading: projectsLoading } = useQuery({
     queryKey: ["projects", search],
 
     queryFn: async () => {
@@ -137,9 +137,13 @@ export default function App() {
 
   // Project managers
   const createProjectMutation = useMutation({
-    mutationFn: (project) => axiosInstance.post("/projects", project),
-
+    mutationFn: (project) => {
+      axiosInstance.post("/projects", project)
+      console.log(project);   // <-- What does THIS print?
+    },
+    
     onSuccess: () => {
+      
       queryClient.invalidateQueries({
         queryKey: ["projects"],
       });
@@ -151,7 +155,8 @@ export default function App() {
     },
 
     onError: (err) => {
-      console.log(err);
+      const msg = err?.response?.data?.message || err?.message || "Failed to create project.";
+      triggerToast(msg);
     },
   });
 
@@ -168,6 +173,11 @@ export default function App() {
       setProjectToEdit(null);
       setActiveTab("projects");
     },
+
+    onError: (err) => {
+      const msg = err?.response?.data?.message || err?.message || "Failed to update project.";
+      triggerToast(msg);
+    },
   });
 
   const deleteProjectMutation = useMutation({
@@ -179,6 +189,11 @@ export default function App() {
       });
 
       triggerToast("Project deleted.");
+    },
+
+    onError: (err) => {
+      const msg = err?.response?.data?.message || err?.message || "Failed to delete project.";
+      triggerToast(msg);
     },
   });
 
@@ -469,7 +484,9 @@ export default function App() {
           {activeTab === "projects" && (
             <ProjectsListTab
               projects={projects}
-              setSearch={search}
+              Search={search}
+              setSearch={setSearch}
+              projectsLoading={projectsLoading}
               onEditProject={handleEditTrigger}
               onDeleteProject={handleDeleteProject}
               onBack={() => setActiveTab("overview")}
@@ -492,6 +509,7 @@ export default function App() {
                 setProjectToEdit(null);
                 setActiveTab("overview");
               }}
+              isSubmitting={createProjectMutation.isPending || updateProjectMutation.isPending}
             />
           )}
 
