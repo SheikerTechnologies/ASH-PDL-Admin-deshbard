@@ -138,8 +138,7 @@ export default function App() {
   // Project managers
   const createProjectMutation = useMutation({
     mutationFn: (project) => {
-      axiosInstance.post("/projects", project)
-      console.log(project);   // <-- What does THIS print?
+      return axiosInstance.post("/projects", project);
     },
     
     onSuccess: () => {
