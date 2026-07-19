@@ -23,22 +23,6 @@ import {
 } from 'lucide-react';
 import ConfirmDialog from './ConfirmDialog';
 
-// Preset pool of stunning architectural/floor plan drawings and buildings
-const DESIGN_PRESET_IMAGES = [
-  'https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=800&q=80', // Concrete Columns
-  'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80', // Modern Exterior
-  'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=800&q=80', // Office Tower Structure
-  'https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=800&q=80', // Balcony Elevation
-  'https://images.unsplash.com/photo-1600573472591-ee6b68d14c68?auto=format&fit=crop&w=800&q=80', // Premium Mansion Draft
-  'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=800&q=80'  // Luxury Framing
-];
-
-// Dummy PDF document options to prefill
-const PRESET_PDFS = [
-  { label: 'Standard Architectural Blueprint (PDF)', url: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf' },
-  { label: 'Structural Assessment & Safety Rules (PDF)', url: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf' },
-  { label: 'MEP (Mechanical, Electrical, Plumbing) Specs (PDF)', url: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf' }
-];
 
 export default function LayoutDesignsTab({ 
   layouts = [], 
@@ -57,11 +41,80 @@ export default function LayoutDesignsTab({
   const [imageUrl, setImageUrl] = useState('');
   const [pdfUrl, setPdfUrl] = useState('');
 
-  // Simulated upload statuses
+  // Upload statuses
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [isUploadingPdf, setIsUploadingPdf] = useState(false);
   const [imageDragActive, setImageDragActive] = useState(false);
   const [pdfDragActive, setPdfDragActive] = useState(false);
+
+  const CLOUDINARY_CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
+  const CLOUDINARY_UPLOAD_PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET;
+
+  const uploadFileToCloudinary = async (file, resourceType) => {
+  const formData = new FormData();
+
+  formData.append("file", file);
+  formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
+
+  const res = await fetch(
+    `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/${resourceType}/upload`,
+    {
+      method: "POST",
+      body: formData,
+    }
+  );
+
+  const data = await res.json();
+
+  console.log(data); // VERY IMPORTANT
+
+  if (!res.ok) {
+    throw new Error(data.error?.message || "Upload failed");
+  }
+
+  return data.secure_url;
+};
+
+  const handleImageFile = async (file) => {
+    if (!file) return;
+
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+    if (!allowedTypes.includes(file.type)) {
+      if (triggerToast) triggerToast('Please select a valid image file (JPG, PNG, WEBP).');
+      return;
+    }
+
+    setIsUploadingImage(true);
+    try {
+      const url = await uploadFileToCloudinary(file, "image");
+      setImageUrl(url);
+      if (triggerToast) triggerToast('Layout blueprint render uploaded!');
+    } catch (err) {
+      if (triggerToast) triggerToast(err.message || 'Image upload failed.');
+    } finally {
+      setIsUploadingImage(false);
+    }
+  };
+
+  const handlePdfFile = async (file) => {
+    if (!file) return;
+
+    if (file.type !== 'application/pdf') {
+      if (triggerToast) triggerToast('Please select a valid PDF file.');
+      return;
+    }
+
+    setIsUploadingPdf(true);
+    try {
+      const url = await uploadFileToCloudinary(file, "raw");
+      setPdfUrl(url);
+      if (triggerToast) triggerToast('Architectural PDF document uploaded!');
+    } catch (err) {
+      if (triggerToast) triggerToast(err.message || 'PDF upload failed.');
+    } finally {
+      setIsUploadingPdf(false);
+    }
+  };
 
   // Enter Adding View
   const handleAddNewTrigger = () => {
@@ -101,39 +154,15 @@ export default function LayoutDesignsTab({
     }
 
     const payload = {
-      id: editingLayout ? editingLayout.id : `layout-${Date.now()}`,
       title: title.trim(),
       description: description.trim(),
       image: imageUrl.trim(),
       pdfUrl: pdfUrl.trim(),
-      createdAt: editingLayout ? editingLayout.createdAt : new Date().toISOString()
     };
 
-    onSaveLayout(payload);
+    onSaveLayout(payload, editingLayout?._id);
     setView('list');
     setEditingLayout(null);
-  };
-
-  // Simulated Cover Image Upload
-  const handleSimulateImageUpload = () => {
-    setIsUploadingImage(true);
-    setTimeout(() => {
-      const chosenUrl = DESIGN_PRESET_IMAGES[Math.floor(Math.random() * DESIGN_PRESET_IMAGES.length)];
-      setImageUrl(chosenUrl);
-      setIsUploadingImage(false);
-      if (triggerToast) triggerToast('Stunning layout blueprint render selected!');
-    }, 1000);
-  };
-
-  // Simulated PDF Doc Upload
-  const handleSimulatePdfUpload = () => {
-    setIsUploadingPdf(true);
-    setTimeout(() => {
-      const chosenPdf = PRESET_PDFS[Math.floor(Math.random() * PRESET_PDFS.length)].url;
-      setPdfUrl(chosenPdf);
-      setIsUploadingPdf(false);
-      if (triggerToast) triggerToast('Architectural PDF document successfully linked.');
-    }, 1200);
   };
 
   return (
@@ -179,7 +208,7 @@ export default function LayoutDesignsTab({
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {layouts.map((layout) => (
                 <div 
-                  key={layout.id}
+                  key={layout._id}
                   className="bg-slate-900 border border-slate-800/80 hover:border-slate-700/80 rounded-2xl overflow-hidden transition-all duration-300 group flex flex-col justify-between shadow-md"
                 >
                   <div>
@@ -248,7 +277,7 @@ export default function LayoutDesignsTab({
                     )}
 
                     <div className="flex items-center justify-between gap-3 text-[10px] font-bold text-slate-500 font-mono">
-                      <span>ID: {layout.id}</span>
+                      <span>ID: {layout._id}</span>
                       
                       <div className="flex items-center gap-1.5">
                         <button
@@ -344,34 +373,11 @@ export default function LayoutDesignsTab({
                 
                 {/* Image Section */}
                 <div className="space-y-3 bg-slate-950/40 p-4 border border-slate-800/80 rounded-2xl">
-                  <div className="flex items-center justify-between">
-                    <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider">
-                      1. Cover Image Preview <span className="text-red-400">*</span>
-                    </label>
-                    <button
-                      type="button"
-                      onClick={handleSimulateImageUpload}
-                      className="text-[10px] font-bold text-indigo-400 hover:text-indigo-300 flex items-center gap-1"
-                    >
-                      {isUploadingImage ? (
-                        <Loader2 className="w-3 h-3 animate-spin" />
-                      ) : (
-                        <UploadCloud className="w-3 h-3" />
-                      )}
-                      <span>Mock Upload Cover</span>
-                    </button>
-                  </div>
-                  
-                  <input
-                    type="url"
-                    required
-                    placeholder="https://images.unsplash.com/photo-..."
-                    value={imageUrl}
-                    onChange={(e) => setImageUrl(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-850 hover:border-slate-750 focus:border-indigo-500 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none transition-all font-mono"
-                  />
+                  <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider">
+                    1. Cover Image Preview <span className="text-red-400">*</span>
+                  </label>
 
-                  {imageUrl && (
+                  {imageUrl ? (
                     <div className="relative aspect-video rounded-xl overflow-hidden border border-slate-800 bg-slate-950">
                       <img 
                         src={imageUrl} 
@@ -388,43 +394,75 @@ export default function LayoutDesignsTab({
                         <X className="w-3.5 h-3.5" />
                       </button>
                     </div>
+                  ) : (
+                    <div
+                      className={`border-2 border-dashed rounded-xl p-6 text-center flex flex-col items-center justify-center transition-all ${
+                        imageDragActive
+                          ? 'border-indigo-500 bg-indigo-500/5'
+                          : 'border-slate-800 hover:border-slate-700 bg-slate-950/30'
+                      }`}
+                      onDragEnter={(e) => { e.preventDefault(); setImageDragActive(true); }}
+                      onDragOver={(e) => { e.preventDefault(); setImageDragActive(true); }}
+                      onDragLeave={(e) => { e.preventDefault(); setImageDragActive(false); }}
+                      onDrop={(e) => { e.preventDefault(); setImageDragActive(false); handleImageFile(e.dataTransfer.files[0]); }}
+                    >
+                      <div className="p-3 bg-slate-900 rounded-xl border border-slate-800 text-slate-400 mb-3">
+                        {isUploadingImage ? (
+                          <Loader2 className="w-6 h-6 text-indigo-400 animate-spin" />
+                        ) : (
+                          <UploadCloud className="w-6 h-6 text-indigo-500" />
+                        )}
+                      </div>
+
+                      {isUploadingImage ? (
+                        <p className="text-xs font-bold text-indigo-400">Uploading layout render...</p>
+                      ) : (
+                        <div className="space-y-1.5">
+                          <p className="text-xs font-bold text-slate-300">Drag and drop your image here</p>
+                          <p className="text-[10px] text-slate-500">Supports JPG, PNG, WEBP</p>
+                          <div className="pt-2">
+                            <input
+                              type="file"
+                              accept=".jpg,.jpeg,.png,.webp"
+                              disabled={isUploadingImage}
+                              onChange={(e) => handleImageFile(e.target.files[0])}
+                              className="hidden"
+                              id="layout-image-upload"
+                            />
+                            <label
+                              htmlFor="layout-image-upload"
+                              className="px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 text-[10px] font-bold rounded-lg transition-all cursor-pointer inline-block"
+                            >
+                              Select Local File
+                            </label>
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   )}
                 </div>
 
                 {/* PDF Link Section */}
                 <div className="space-y-3 bg-slate-950/40 p-4 border border-slate-800/80 rounded-2xl">
-                  <div className="flex items-center justify-between">
-                    <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider">
-                      2. Architectural PDF Link <span className="text-red-400">*</span>
-                    </label>
-                    <button
-                      type="button"
-                      onClick={handleSimulatePdfUpload}
-                      className="text-[10px] font-bold text-red-400 hover:text-red-300 flex items-center gap-1"
-                    >
-                      {isUploadingPdf ? (
-                        <Loader2 className="w-3 h-3 animate-spin" />
-                      ) : (
-                        <FileText className="w-3 h-3" />
-                      )}
-                      <span>Mock Upload PDF</span>
-                    </button>
-                  </div>
+                  <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider">
+                    2. Architectural PDF File <span className="text-red-400">*</span>
+                  </label>
 
-                  <input
-                    type="url"
-                    required
-                    placeholder="https://example.com/assets/blueprint.pdf"
-                    value={pdfUrl}
-                    onChange={(e) => setPdfUrl(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-850 hover:border-slate-750 focus:border-indigo-500 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none transition-all font-mono"
-                  />
-
-                  {pdfUrl && (
-                    <div className="bg-slate-950 border border-slate-850 rounded-xl p-3 flex items-center justify-between gap-3 text-xs text-slate-400">
+                  {pdfUrl ? (
+                    <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-3 text-xs text-slate-400">
                       <div className="flex items-center gap-2 truncate">
                         <FileText className="w-4 h-4 text-red-500 shrink-0" />
-                        <span className="truncate font-mono text-[11px] text-slate-300">{pdfUrl}</span>
+                        <div className="flex flex-col">
+                          <span className="text-[11px] text-slate-300 font-semibold">PDF file attached</span>
+                          <a
+                            href={pdfUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-[10px] text-indigo-400 hover:text-indigo-300 underline truncate"
+                          >
+                            View PDF
+                          </a>
+                        </div>
                       </div>
                       <button
                         type="button"
@@ -434,6 +472,51 @@ export default function LayoutDesignsTab({
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
+                    </div>
+                  ) : (
+                    <div
+                      className={`border-2 border-dashed rounded-xl p-6 text-center flex flex-col items-center justify-center transition-all ${
+                        pdfDragActive
+                          ? 'border-indigo-500 bg-indigo-500/5'
+                          : 'border-slate-800 hover:border-slate-700 bg-slate-950/30'
+                      }`}
+                      onDragEnter={(e) => { e.preventDefault(); setPdfDragActive(true); }}
+                      onDragOver={(e) => { e.preventDefault(); setPdfDragActive(true); }}
+                      onDragLeave={(e) => { e.preventDefault(); setPdfDragActive(false); }}
+                      onDrop={(e) => { e.preventDefault(); setPdfDragActive(false); handlePdfFile(e.dataTransfer.files[0]); }}
+                    >
+                      <div className="p-3 bg-slate-900 rounded-xl border border-slate-800 text-slate-400 mb-3">
+                        {isUploadingPdf ? (
+                          <Loader2 className="w-6 h-6 text-indigo-400 animate-spin" />
+                        ) : (
+                          <FileText className="w-6 h-6 text-red-500" />
+                        )}
+                      </div>
+
+                      {isUploadingPdf ? (
+                        <p className="text-xs font-bold text-indigo-400">Uploading architectural PDF...</p>
+                      ) : (
+                        <div className="space-y-1.5">
+                          <p className="text-xs font-bold text-slate-300">Drag and drop your PDF here</p>
+                          <p className="text-[10px] text-slate-500">Only PDF files accepted</p>
+                          <div className="pt-2">
+                            <input
+                              type="file"
+                              accept=".pdf,application/pdf"
+                              disabled={isUploadingPdf}
+                              onChange={(e) => handlePdfFile(e.target.files[0])}
+                              className="hidden"
+                              id="layout-pdf-upload"
+                            />
+                            <label
+                              htmlFor="layout-pdf-upload"
+                              className="px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 text-[10px] font-bold rounded-lg transition-all cursor-pointer inline-block"
+                            >
+                              Select PDF File
+                            </label>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -470,7 +553,7 @@ export default function LayoutDesignsTab({
         title="Delete Layout Design?"
         message={`Are you sure you want to delete "${deleteConfirmLayout?.title}"? The layout details and PDF file connection will be permanently removed.`}
         onConfirm={() => {
-          onDeleteLayout(deleteConfirmLayout.id);
+          onDeleteLayout(deleteConfirmLayout._id);
           setDeleteConfirmLayout(null);
         }}
         onCancel={() => setDeleteConfirmLayout(null)}

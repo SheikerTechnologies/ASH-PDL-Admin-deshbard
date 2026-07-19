@@ -27,7 +27,6 @@ export default function App() {
   const [checkingAuth, setCheckingAuth] = useState(true);
 
   const [blogs, setBlogs] = useState([]);
-  const [layouts, setLayouts] = useState([]);
 
   const [activeTab, setActiveTab] = useState("overview");
 
@@ -97,16 +96,22 @@ export default function App() {
     },
   });
 
+  //  layouts
+
+  const { data: layouts = [] } = useQuery({
+    queryKey: ["layouts"],
+
+    queryFn: async () => {
+      const { data } = await axiosInstance.get("/layouts");
+
+      return data;
+    },
+  });
+
   // Sync to local storage on blog updates
   const syncBlogs = (updatedList) => {
     setBlogs(updatedList);
     localStorage.setItem("apex_blogs", JSON.stringify(updatedList));
-  };
-
-  // Sync to local storage on layout updates
-  const syncLayouts = (updatedList) => {
-    setLayouts(updatedList);
-    localStorage.setItem("apex_layouts", JSON.stringify(updatedList));
   };
 
   // Sync to local storage on inquiry updates
@@ -272,32 +277,73 @@ export default function App() {
   };
 
   // Layout Design managers
-  const handleSaveLayout = (savedLayout) => {
-    let updatedList = [];
-    const exists = layouts.some((l) => l.id === savedLayout.id);
-    if (exists) {
-      updatedList = layouts.map((l) =>
-        l.id === savedLayout.id ? savedLayout : l,
-      );
-      triggerToast(`Layout "${savedLayout.title}" updated successfully.`);
+  const createLayoutMutation = useMutation({
+    mutationFn: (layout) => {
+      return axiosInstance.post("/layouts", layout);
+    },
+
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["layouts"],
+      });
+
+      triggerToast("New layout successfully published!");
+
+      setActiveTab("layouts");
+    },
+
+    onError: (err) => {
+      const msg = err?.response?.data?.message || err?.message || "Failed to create layout.";
+      triggerToast(msg);
+    },
+  });
+
+  const updateLayoutMutation = useMutation({
+    mutationFn: ({ id, data }) => axiosInstance.patch(`/layouts/${id}`, data),
+
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["layouts"],
+      });
+
+      triggerToast("Layout updated successfully.");
+
+      setActiveTab("layouts");
+    },
+
+    onError: (err) => {
+      const msg = err?.response?.data?.message || err?.message || "Failed to update layout.";
+      triggerToast(msg);
+    },
+  });
+
+  const deleteLayoutMutation = useMutation({
+    mutationFn: (id) => axiosInstance.delete(`/layouts/${id}`),
+
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["layouts"],
+      });
+
+      triggerToast("Layout design successfully removed.");
+    },
+
+    onError: (err) => {
+      const msg = err?.response?.data?.message || err?.message || "Failed to delete layout.";
+      triggerToast(msg);
+    },
+  });
+
+  const handleSaveLayout = (payload, id) => {
+    if (id) {
+      updateLayoutMutation.mutate({ id, data: payload });
     } else {
-      updatedList = [savedLayout, ...layouts];
-      triggerToast(`New layout "${savedLayout.title}" successfully published!`);
+      createLayoutMutation.mutate(payload);
     }
-    syncLayouts(updatedList);
   };
 
   const handleDeleteLayout = (layoutId) => {
-    const layoutToDelete = layouts.find(
-      (l) => String(l.id) === String(layoutId),
-    );
-    const updatedList = layouts.filter(
-      (l) => String(l.id) !== String(layoutId),
-    );
-    syncLayouts(updatedList);
-    triggerToast(
-      `"${layoutToDelete?.title || "Layout Design"}" successfully removed.`,
-    );
+    deleteLayoutMutation.mutate(layoutId);
   };
 
   // Inquiry managers
@@ -499,6 +545,7 @@ export default function App() {
               onSaveLayout={handleSaveLayout}
               onDeleteLayout={handleDeleteLayout}
               triggerToast={triggerToast}
+              isSubmitting={createLayoutMutation.isPending || updateLayoutMutation.isPending}
             />
           )}
 
