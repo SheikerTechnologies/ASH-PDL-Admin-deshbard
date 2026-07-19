@@ -14,7 +14,7 @@ import ProjectFormTab from "./components/ProjectFormTab";
 import BlogManagementTab from "./components/BlogManagementTab";
 import BlogFormTab from "./components/BlogFormTab";
 import BlogPreviewModal from "./components/BlogPreviewModal";
-import DesignWorkTab from "./components/DesignWorkTab";
+import DesignWorkTab from "./components/DesignWork/DesignWorkTab";
 import LayoutDesignsTab from "./components/LayoutDesignsTab";
 import ContactFormTab from "./components/ContactFormTab";
 import InquiriesListTab from "./components/InquiriesListTab";
@@ -27,7 +27,6 @@ export default function App() {
   const [checkingAuth, setCheckingAuth] = useState(true);
 
   const [blogs, setBlogs] = useState([]);
-  const [designs, setDesigns] = useState([]);
   const [layouts, setLayouts] = useState([]);
 
   const [activeTab, setActiveTab] = useState("overview");
@@ -86,16 +85,22 @@ export default function App() {
     },
   });
 
+  //  designs
+
+  const { data: designs = [] } = useQuery({
+    queryKey: ["designs"],
+
+    queryFn: async () => {
+      const { data } = await axiosInstance.get("/designs");
+
+      return Array.isArray(data) ? data : data?.designs || [];
+    },
+  });
+
   // Sync to local storage on blog updates
   const syncBlogs = (updatedList) => {
     setBlogs(updatedList);
     localStorage.setItem("apex_blogs", JSON.stringify(updatedList));
-  };
-
-  // Sync to local storage on design updates
-  const syncDesigns = (updatedList) => {
-    setDesigns(updatedList);
-    localStorage.setItem("apex_designs", JSON.stringify(updatedList));
   };
 
   // Sync to local storage on layout updates
@@ -264,37 +269,6 @@ export default function App() {
     const updatedList = blogs.filter((b) => String(b.id) !== String(blogId));
     syncBlogs(updatedList);
     triggerToast(`"${blogToDelete?.title || "Blog"}" successfully removed.`);
-  };
-
-  // Design Portfolio managers
-  const handleSaveDesign = (savedDesign) => {
-    let updatedList = [];
-    const exists = designs.some((d) => d.id === savedDesign.id);
-    if (exists) {
-      updatedList = designs.map((d) =>
-        d.id === savedDesign.id ? savedDesign : d,
-      );
-      triggerToast(
-        `Design project "${savedDesign.title}" updated successfully.`,
-      );
-    } else {
-      updatedList = [savedDesign, ...designs];
-      triggerToast(`New design project "${savedDesign.title}" published!`);
-    }
-    syncDesigns(updatedList);
-  };
-
-  const handleDeleteDesign = (designId) => {
-    const designToDelete = designs.find(
-      (d) => String(d.id) === String(designId),
-    );
-    const updatedList = designs.filter(
-      (d) => String(d.id) !== String(designId),
-    );
-    syncDesigns(updatedList);
-    triggerToast(
-      `"${designToDelete?.title || "Design Work"}" successfully removed.`,
-    );
   };
 
   // Layout Design managers
@@ -514,9 +488,6 @@ export default function App() {
 
           {activeTab === "designs" && (
             <DesignWorkTab
-              designs={designs}
-              onSaveDesign={handleSaveDesign}
-              onDeleteDesign={handleDeleteDesign}
               triggerToast={triggerToast}
             />
           )}
