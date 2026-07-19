@@ -76,7 +76,7 @@ export default function App() {
   //  project
 
   const { data: projects = [], isLoading: projectsLoading } = useQuery({
-    queryKey: ["projects", search],
+    queryKey: ["projects"],
 
     queryFn: async () => {
       const { data } = await axiosInstance.get(`/projects?search=${search}`);
@@ -426,6 +426,7 @@ export default function App() {
             <OverviewTab
               projects={projects}
               blogs={blogs}
+              inquiries={inquiries}
               designs={designs}
               layouts={layouts}
               onNavigateToProjects={() => setActiveTab("projects")}

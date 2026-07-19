@@ -37,7 +37,7 @@ const [statusFilter, setStatusFilter] = useState("All");
 
   // Filtered inquiries
   const { data: inquiries = [] } = useQuery({
-  queryKey: ["inquiries", searchTerm, statusFilter],
+  queryKey: ["inquiries"],
   queryFn: async () => {
     const { data } = await axiosInstance.get("/inquiries", {
       params: {
