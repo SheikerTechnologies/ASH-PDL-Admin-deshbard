@@ -1,27 +1,6 @@
 import { useState, useRef } from 'react';
 import { UploadCloud, Loader2 } from 'lucide-react';
-
-const CLOUDINARY_CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
-const CLOUDINARY_UPLOAD_PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET;
-
-async function uploadToCloudinary(file) {
-  const formData = new FormData();
-  formData.append('file', file);
-  formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
-
-  const res = await fetch(
-    `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`,
-    { method: 'POST', body: formData }
-  );
-
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err?.error?.message || 'Upload failed');
-  }
-
-  const data = await res.json();
-  return data.secure_url;
-}
+import { uploadImage } from '../../api/upload';
 
 export default function ImageUploader({ onImageUploaded, triggerToast }) {
   const [dragActive, setDragActive] = useState(false);
@@ -37,7 +16,7 @@ export default function ImageUploader({ onImageUploaded, triggerToast }) {
 
     setIsUploading(true);
     try {
-      const url = await uploadToCloudinary(file);
+      const url = await uploadImage(file);
       onImageUploaded(url);
       if (triggerToast) triggerToast('Upload completed.');
     } catch (err) {

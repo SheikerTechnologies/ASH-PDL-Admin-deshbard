@@ -29,6 +29,7 @@ import {
   Grid,
   ArrowLeft
 } from 'lucide-react';
+// import { uploadImage } from '../../api/upload';
 
 export default function BlogFormTab({ blogToEdit, onSave, onCancel, onBackToDashboard }) {
   const [formData, setFormData] = useState({
@@ -118,17 +119,18 @@ export default function BlogFormTab({ blogToEdit, onSave, onCancel, onBackToDash
   };
 
   // File upload for Featured Image thumbnail
-  const handleThumbnailUpload = (e) => {
+  const handleThumbnailUpload = async (e) => {
     const file = e.target.files[0];
     if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
+      try {
+        const url = await uploadImage(file);
         setFormData(prev => ({
           ...prev,
-          thumbnail: reader.result
+          thumbnail: url
         }));
-      };
-      reader.readAsDataURL(file);
+      } catch (err) {
+        alert(err.message || 'Thumbnail upload failed');
+      }
     }
   };
 
@@ -180,18 +182,19 @@ export default function BlogFormTab({ blogToEdit, onSave, onCancel, onBackToDash
     });
   };
 
-  const handleImageBlockUpload = (index, e) => {
+  const handleImageBlockUpload = async (index, e) => {
     const file = e.target.files[0];
     if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
+      try {
+        const url = await uploadImage(file);
         setFormData(prev => {
           const updated = [...prev.content];
-          updated[index] = { ...updated[index], url: reader.result };
+          updated[index] = { ...updated[index], url };
           return { ...prev, content: updated };
         });
-      };
-      reader.readAsDataURL(file);
+      } catch (err) {
+        alert(err.message || 'Image upload failed');
+      }
     }
   };
 

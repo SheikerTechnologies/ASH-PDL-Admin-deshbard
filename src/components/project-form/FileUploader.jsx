@@ -1,31 +1,10 @@
 import { useState, useRef } from 'react';
-
-const CLOUDINARY_CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
-const CLOUDINARY_UPLOAD_PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET;
+import { uploadImage } from '../../api/upload';
 
 export default function FileUploader({ label, value, onChange, id }) {
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
   const inputRef = useRef(null);
-
-  const uploadToCloudinary = async (file) => {
-    const formData = new FormData();
-    formData.append('file', file);
-    formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
-
-    const res = await fetch(
-      `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`,
-      { method: 'POST', body: formData }
-    );
-
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err?.error?.message || 'Upload failed');
-    }
-
-    const data = await res.json();
-    return data.secure_url;
-  };
 
   const handleFile = async (file) => {
     if (!file) return;
@@ -37,7 +16,7 @@ export default function FileUploader({ label, value, onChange, id }) {
     setUploading(true);
 
     try {
-      const url = await uploadToCloudinary(file);
+      const url = await uploadImage(file);
       onChange(url);
     } catch (err) {
       alert(err.message || 'Image upload failed. Please try again.');

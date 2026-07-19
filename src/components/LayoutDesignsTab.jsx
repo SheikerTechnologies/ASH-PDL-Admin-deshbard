@@ -22,6 +22,7 @@ import {
   FileDown
 } from 'lucide-react';
 import ConfirmDialog from './ConfirmDialog';
+import { uploadImage, uploadPdf } from '../api/upload';
 
 
 export default function LayoutDesignsTab({ 
@@ -47,33 +48,12 @@ export default function LayoutDesignsTab({
   const [imageDragActive, setImageDragActive] = useState(false);
   const [pdfDragActive, setPdfDragActive] = useState(false);
 
-  const CLOUDINARY_CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
-  const CLOUDINARY_UPLOAD_PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET;
-
-  const uploadFileToCloudinary = async (file, resourceType) => {
-  const formData = new FormData();
-
-  formData.append("file", file);
-  formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
-
-  const res = await fetch(
-    `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/${resourceType}/upload`,
-    {
-      method: "POST",
-      body: formData,
+  const uploadFileToBackend = async (file, type) => {
+    if (type === "pdf") {
+      return uploadPdf(file);
     }
-  );
-
-  const data = await res.json();
-
-  console.log(data); // VERY IMPORTANT
-
-  if (!res.ok) {
-    throw new Error(data.error?.message || "Upload failed");
-  }
-
-  return data.secure_url;
-};
+    return uploadImage(file);
+  };
 
   const handleImageFile = async (file) => {
     if (!file) return;
@@ -86,7 +66,7 @@ export default function LayoutDesignsTab({
 
     setIsUploadingImage(true);
     try {
-      const url = await uploadFileToCloudinary(file, "image");
+      const url = await uploadFileToBackend(file, "image");
       setImageUrl(url);
       if (triggerToast) triggerToast('Layout blueprint render uploaded!');
     } catch (err) {
@@ -106,7 +86,7 @@ export default function LayoutDesignsTab({
 
     setIsUploadingPdf(true);
     try {
-      const url = await uploadFileToCloudinary(file, "raw");
+      const url = await uploadFileToBackend(file, "pdf");
       setPdfUrl(url);
       if (triggerToast) triggerToast('Architectural PDF document uploaded!');
     } catch (err) {
