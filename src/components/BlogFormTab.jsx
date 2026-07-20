@@ -27,9 +27,10 @@ import {
   ChevronRight,
   Settings,
   Grid,
+  Globe,
   ArrowLeft
 } from 'lucide-react';
-// import { uploadImage } from '../../api/upload';
+import { uploadImage } from '../api/upload';
 
 export default function BlogFormTab({ blogToEdit, onSave, onCancel, onBackToDashboard }) {
   const [formData, setFormData] = useState({
@@ -37,25 +38,46 @@ export default function BlogFormTab({ blogToEdit, onSave, onCancel, onBackToDash
     slug: '',
     thumbnail: '',
     author: '',
+    excerpt: '',
+    category: '',
+    readTime: '',
     tags: [],
     featured: false,
     status: 'Draft',
     publishDate: '',
-    content: []
+    content: [],
+    seo: {
+      metaTitle: '',
+      metaDescription: '',
+      keywords: '',
+      canonical: '',
+      ogImage: '',
+      robots: 'index,follow'
+    }
   });
 
   const [newTag, setNewTag] = useState('');
   const [activeTab, setActiveTab] = useState('details'); // 'details' | 'builder'
   const [imageType, setImageType] = useState('url'); // 'url' | 'upload'
+  const [isUploading, setIsUploading] = useState(false);
+
+  // Normalize author/thumbnail to support both string and object formats
+  const normalizeBlog = (blog) => ({
+    ...blog,
+    author: typeof blog.author === 'string' ? { name: blog.author, avatar: '', designation: '' } : blog.author || '',
+    thumbnail: typeof blog.thumbnail === 'string' ? { url: blog.thumbnail, alt: '' } : blog.thumbnail || '',
+    excerpt: blog.excerpt || '',
+    category: blog.category || '',
+    readTime: blog.readTime || '',
+    tags: blog.tags || [],
+    content: blog.content || [],
+    seo: blog.seo || { metaTitle: '', metaDescription: '', keywords: '', canonical: '', ogImage: '', robots: 'index,follow' }
+  });
 
   // Load blog to edit if present
   useEffect(() => {
     if (blogToEdit) {
-      setFormData({
-        ...blogToEdit,
-        tags: blogToEdit.tags || [],
-        content: blogToEdit.content || []
-      });
+      setFormData(normalizeBlog(blogToEdit));
     } else {
       // Default structure
       setFormData({
@@ -63,6 +85,9 @@ export default function BlogFormTab({ blogToEdit, onSave, onCancel, onBackToDash
         slug: '',
         thumbnail: '',
         author: '',
+        excerpt: '',
+        category: '',
+        readTime: '',
         tags: [],
         featured: false,
         status: 'Draft',
@@ -70,7 +95,15 @@ export default function BlogFormTab({ blogToEdit, onSave, onCancel, onBackToDash
         content: [
           { type: 'heading', text: '' },
           { type: 'paragraph', text: '' }
-        ]
+        ],
+        seo: {
+          metaTitle: '',
+          metaDescription: '',
+          keywords: '',
+          canonical: '',
+          ogImage: '',
+          robots: 'index,follow'
+        }
       });
     }
     setActiveTab('details');
@@ -121,16 +154,19 @@ export default function BlogFormTab({ blogToEdit, onSave, onCancel, onBackToDash
   // File upload for Featured Image thumbnail
   const handleThumbnailUpload = async (e) => {
     const file = e.target.files[0];
-    if (file) {
-      try {
-        const url = await uploadImage(file);
-        setFormData(prev => ({
-          ...prev,
-          thumbnail: url
-        }));
-      } catch (err) {
-        alert(err.message || 'Thumbnail upload failed');
-      }
+    if (!file) return;
+
+    setIsUploading(true);
+    try {
+      const url = await uploadImage(file);
+      setFormData(prev => ({
+        ...prev,
+        thumbnail: url
+      }));
+    } catch (err) {
+      alert(err.message || 'Thumbnail upload failed');
+    } finally {
+      setIsUploading(false);
     }
   };
 
@@ -164,6 +200,11 @@ export default function BlogFormTab({ blogToEdit, onSave, onCancel, onBackToDash
     else if (type === 'quote') newBlock = { type: 'quote', text: '' };
     else if (type === 'divider') newBlock = { type: 'divider', text: '' };
     else if (type === 'list') newBlock = { type: 'list', items: [''] };
+    else if (type === 'code') newBlock = { type: 'code', language: 'javascript', code: '' };
+    else if (type === 'video') newBlock = { type: 'video', url: '' };
+    else if (type === 'callout') newBlock = { type: 'callout', style: 'info', text: '' };
+    else if (type === 'button') newBlock = { type: 'button', text: '', url: '' };
+    else if (type === 'table') newBlock = { type: 'table', headers: ['Column 1', 'Column 2'], rows: [['', '']] };
 
     setFormData(prev => ({
       ...prev,
@@ -184,17 +225,20 @@ export default function BlogFormTab({ blogToEdit, onSave, onCancel, onBackToDash
 
   const handleImageBlockUpload = async (index, e) => {
     const file = e.target.files[0];
-    if (file) {
-      try {
-        const url = await uploadImage(file);
-        setFormData(prev => {
-          const updated = [...prev.content];
-          updated[index] = { ...updated[index], url };
-          return { ...prev, content: updated };
-        });
-      } catch (err) {
-        alert(err.message || 'Image upload failed');
-      }
+    if (!file) return;
+
+    setIsUploading(true);
+    try {
+      const url = await uploadImage(file);
+      setFormData(prev => {
+        const updated = [...prev.content];
+        updated[index] = { ...updated[index], url };
+        return { ...prev, content: updated };
+      });
+    } catch (err) {
+      alert(err.message || 'Image upload failed');
+    } finally {
+      setIsUploading(false);
     }
   };
 
@@ -258,7 +302,8 @@ export default function BlogFormTab({ blogToEdit, onSave, onCancel, onBackToDash
       setActiveTab('details');
       return;
     }
-    if (!formData.author.trim()) {
+    const authorName = typeof formData.author === 'object' ? formData.author.name : formData.author;
+    if (!authorName?.trim()) {
       alert('Please enter an Author Name.');
       setActiveTab('details');
       return;
@@ -377,7 +422,7 @@ export default function BlogFormTab({ blogToEdit, onSave, onCancel, onBackToDash
                   />
                 </div>
 
-                {/* Author Name */}
+                {/* Author */}
                 <div className="space-y-2 md:col-span-2">
                   <label htmlFor="blog-author-input" className="block text-xs font-semibold text-slate-400 uppercase tracking-wider">
                     Author Name <span className="text-red-400">*</span>
@@ -385,14 +430,92 @@ export default function BlogFormTab({ blogToEdit, onSave, onCancel, onBackToDash
                   <input
                     type="text"
                     id="blog-author-input"
-                    value={formData.author}
-                    onChange={(e) => setFormData(prev => ({ ...prev, author: e.target.value }))}
+                    value={typeof formData.author === 'object' ? formData.author.name || '' : formData.author}
+                    onChange={(e) => setFormData(prev => ({
+                      ...prev,
+                      author: typeof prev.author === 'object' ? { ...prev.author, name: e.target.value } : e.target.value
+                    }))}
                     required
                     placeholder="e.g. Engr. Kamal Uddin"
                     className="w-full bg-slate-950 border border-slate-800 hover:border-slate-700 focus:border-indigo-500 rounded-xl px-4 py-3 text-sm text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500/50 transition-all placeholder:text-slate-650"
                   />
+                  {typeof formData.author === 'object' && (
+                    <div className="grid grid-cols-2 gap-3 mt-3">
+                      <div>
+                        <label className="block text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Author Avatar URL</label>
+                        <input
+                          type="url"
+                          value={formData.author.avatar || ''}
+                          onChange={(e) => setFormData(prev => ({
+                            ...prev,
+                            author: { ...prev.author, avatar: e.target.value }
+                          }))}
+                          placeholder="https://..."
+                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-300 focus:outline-none focus:border-indigo-500 transition-all"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Designation</label>
+                        <input
+                          type="text"
+                          value={formData.author.designation || ''}
+                          onChange={(e) => setFormData(prev => ({
+                            ...prev,
+                            author: { ...prev.author, designation: e.target.value }
+                          }))}
+                          placeholder="e.g. Senior Architect"
+                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-300 focus:outline-none focus:border-indigo-500 transition-all"
+                        />
+                      </div>
+                    </div>
+                  )}
                 </div>
 
+              </div>
+            </div>
+
+            {/* Excerpt */}
+            <div className="space-y-2 md:col-span-2">
+              <label htmlFor="blog-excerpt-input" className="block text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                Excerpt
+              </label>
+              <textarea
+                id="blog-excerpt-input"
+                value={formData.excerpt}
+                onChange={(e) => setFormData(prev => ({ ...prev, excerpt: e.target.value }))}
+                rows={2}
+                placeholder="A short 2-3 sentence summary of the article for cards and SEO..."
+                className="w-full bg-slate-950 border border-slate-800 hover:border-slate-700 focus:border-indigo-500 rounded-xl px-4 py-3 text-sm text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500/50 transition-all placeholder:text-slate-650"
+              />
+            </div>
+
+            {/* Category & Read Time */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div className="space-y-2">
+                <label htmlFor="blog-category-input" className="block text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                  Category
+                </label>
+                <input
+                  type="text"
+                  id="blog-category-input"
+                  value={formData.category}
+                  onChange={(e) => setFormData(prev => ({ ...prev, category: e.target.value }))}
+                  placeholder="e.g. Real Estate, Market Analysis"
+                  className="w-full bg-slate-950 border border-slate-800 hover:border-slate-700 focus:border-indigo-500 rounded-xl px-4 py-3 text-sm text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500/50 transition-all placeholder:text-slate-650"
+                />
+              </div>
+              <div className="space-y-2">
+                <label htmlFor="blog-readtime-input" className="block text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                  Read Time
+                </label>
+                <input
+                  type="text"
+                  id="blog-readtime-input"
+                  value={formData.readTime}
+                  onChange={(e) => setFormData(prev => ({ ...prev, readTime: e.target.value }))}
+                  placeholder="e.g. 6 min read"
+                  className="w-full bg-slate-950 border border-slate-800 hover:border-slate-700 focus:border-indigo-500 rounded-xl px-4 py-3 text-sm text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500/50 transition-all placeholder:text-slate-650"
+                />
               </div>
             </div>
 
@@ -469,22 +592,49 @@ export default function BlogFormTab({ blogToEdit, onSave, onCancel, onBackToDash
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
                 <div className="md:col-span-2 space-y-2">
                   {imageType === 'url' ? (
-                    <input
-                      type="url"
-                      value={formData.thumbnail}
-                      onChange={(e) => setFormData(prev => ({ ...prev, thumbnail: e.target.value }))}
-                      placeholder="https://images.unsplash.com/photo-..."
-                      className="w-full bg-slate-950 border border-slate-800 hover:border-slate-700 focus:border-indigo-500 rounded-xl px-4 py-3 text-sm text-slate-300 focus:outline-none transition-all font-mono placeholder:text-slate-700"
-                    />
+                    <>
+                      <input
+                        type="url"
+                        value={typeof formData.thumbnail === 'object' ? formData.thumbnail.url || '' : formData.thumbnail}
+                        onChange={(e) => setFormData(prev => ({
+                          ...prev,
+                          thumbnail: typeof prev.thumbnail === 'object' ? { ...prev.thumbnail, url: e.target.value } : e.target.value
+                        }))}
+                        placeholder="https://images.unsplash.com/photo-..."
+                        className="w-full bg-slate-950 border border-slate-800 hover:border-slate-700 focus:border-indigo-500 rounded-xl px-4 py-3 text-sm text-slate-300 focus:outline-none transition-all font-mono placeholder:text-slate-700"
+                      />
+                      {typeof formData.thumbnail === 'object' && (
+                        <input
+                          type="text"
+                          value={formData.thumbnail.alt || ''}
+                          onChange={(e) => setFormData(prev => ({
+                            ...prev,
+                            thumbnail: { ...prev.thumbnail, alt: e.target.value }
+                          }))}
+                          placeholder="Alt text for image (e.g. Luxury apartment in Gulshan)"
+                          className="w-full bg-slate-950 border border-slate-800 hover:border-slate-700 focus:border-indigo-500 rounded-xl px-4 py-2 text-xs text-slate-300 focus:outline-none transition-all placeholder:text-slate-700"
+                        />
+                      )}
+                    </>
                   ) : (
-                    <div className="relative border border-dashed border-slate-850 hover:border-slate-700 hover:bg-slate-900/20 rounded-xl p-5 transition-all bg-slate-950 flex flex-col items-center justify-center text-center cursor-pointer">
-                      <Upload className="w-6 h-6 text-indigo-500/80 mb-2" />
-                      <span className="text-xs text-slate-300 font-bold">Select Local Media File</span>
-                      <span className="text-[10px] text-slate-500 mt-0.5">Supports PNG, JPG, WEBP formats</span>
+                    <div className={`relative border border-dashed rounded-xl p-5 transition-all bg-slate-950 flex flex-col items-center justify-center text-center ${isUploading ? 'border-indigo-500/50 opacity-60' : 'border-slate-850 hover:border-slate-700 hover:bg-slate-900/20 cursor-pointer'}`}>
+                      {isUploading ? (
+                        <>
+                          <div className="w-6 h-6 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin mb-2"></div>
+                          <span className="text-xs text-indigo-400 font-bold">Uploading...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Upload className="w-6 h-6 text-indigo-500/80 mb-2" />
+                          <span className="text-xs text-slate-300 font-bold">Select Local Media File</span>
+                          <span className="text-[10px] text-slate-500 mt-0.5">Supports PNG, JPG, WEBP formats</span>
+                        </>
+                      )}
                       <input
                         type="file"
                         accept="image/*"
                         onChange={handleThumbnailUpload}
+                        disabled={isUploading}
                         className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                       />
                     </div>
@@ -499,8 +649,8 @@ export default function BlogFormTab({ blogToEdit, onSave, onCancel, onBackToDash
                   {formData.thumbnail ? (
                     <>
                       <img 
-                        src={formData.thumbnail} 
-                        alt="Cover Thumbnail" 
+                        src={typeof formData.thumbnail === 'object' ? formData.thumbnail.url : formData.thumbnail} 
+                        alt={typeof formData.thumbnail === 'object' ? (formData.thumbnail.alt || 'Cover Thumbnail') : 'Cover Thumbnail'} 
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                       />
@@ -518,6 +668,79 @@ export default function BlogFormTab({ blogToEdit, onSave, onCancel, onBackToDash
                       <span className="text-[10px] font-bold uppercase tracking-wider block">No Cover Selected</span>
                     </div>
                   )}
+                </div>
+              </div>
+            </div>
+
+            {/* SEO Settings */}
+            <div className="bg-slate-950/40 border border-slate-850 rounded-2xl p-6 space-y-4">
+              <div className="flex items-center gap-2 pb-2 border-b border-slate-800/60">
+                <Globe className="w-4 h-4 text-indigo-400" />
+                <h3 className="text-xs font-bold text-slate-300 uppercase tracking-wider">SEO Settings</h3>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2 md:col-span-2">
+                  <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider">Meta Title</label>
+                  <input
+                    type="text"
+                    value={formData.seo.metaTitle}
+                    onChange={(e) => setFormData(prev => ({ ...prev, seo: { ...prev.seo, metaTitle: e.target.value } }))}
+                    placeholder="SEO title (defaults to article title)"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-300 focus:outline-none focus:border-indigo-500 transition-all"
+                  />
+                </div>
+                <div className="space-y-2 md:col-span-2">
+                  <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider">Meta Description</label>
+                  <textarea
+                    value={formData.seo.metaDescription}
+                    onChange={(e) => setFormData(prev => ({ ...prev, seo: { ...prev.seo, metaDescription: e.target.value } }))}
+                    rows={2}
+                    placeholder="Brief description for search engines"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-300 focus:outline-none focus:border-indigo-500 transition-all"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider">Keywords</label>
+                  <input
+                    type="text"
+                    value={formData.seo.keywords}
+                    onChange={(e) => setFormData(prev => ({ ...prev, seo: { ...prev.seo, keywords: e.target.value } }))}
+                    placeholder="real estate, dhaka, luxury"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-300 focus:outline-none focus:border-indigo-500 transition-all"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider">Robots</label>
+                  <select
+                    value={formData.seo.robots}
+                    onChange={(e) => setFormData(prev => ({ ...prev, seo: { ...prev.seo, robots: e.target.value } }))}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-300 focus:outline-none focus:border-indigo-500 transition-all cursor-pointer"
+                  >
+                    <option value="index,follow" className="bg-slate-950">index, follow</option>
+                    <option value="noindex,follow" className="bg-slate-950">noindex, follow</option>
+                    <option value="index,nofollow" className="bg-slate-950">index, nofollow</option>
+                    <option value="noindex,nofollow" className="bg-slate-950">noindex, nofollow</option>
+                  </select>
+                </div>
+                <div className="space-y-2">
+                  <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider">Canonical URL</label>
+                  <input
+                    type="url"
+                    value={formData.seo.canonical}
+                    onChange={(e) => setFormData(prev => ({ ...prev, seo: { ...prev.seo, canonical: e.target.value } }))}
+                    placeholder="https://..."
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-300 focus:outline-none focus:border-indigo-500 transition-all"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider">OG Image</label>
+                  <input
+                    type="url"
+                    value={formData.seo.ogImage}
+                    onChange={(e) => setFormData(prev => ({ ...prev, seo: { ...prev.seo, ogImage: e.target.value } }))}
+                    placeholder="https://..."
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-300 focus:outline-none focus:border-indigo-500 transition-all"
+                  />
                 </div>
               </div>
             </div>
@@ -622,6 +845,51 @@ export default function BlogFormTab({ blogToEdit, onSave, onCancel, onBackToDash
               >
                 <Minus className="w-3.5 h-3.5 text-indigo-400" />
                 <span>Divider Line</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => addBlock('code')}
+                className="py-1.5 px-3.5 bg-slate-900 hover:bg-slate-850 border border-slate-800 hover:border-slate-700 text-slate-200 hover:text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
+              >
+                <span className="text-indigo-400 font-mono font-bold text-sm">{'{ }'}</span>
+                <span>Code</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => addBlock('video')}
+                className="py-1.5 px-3.5 bg-slate-900 hover:bg-slate-850 border border-slate-800 hover:border-slate-700 text-slate-200 hover:text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
+              >
+                <span className="text-indigo-400 font-bold text-sm">▶</span>
+                <span>Video</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => addBlock('callout')}
+                className="py-1.5 px-3.5 bg-slate-900 hover:bg-slate-850 border border-slate-800 hover:border-slate-700 text-slate-200 hover:text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
+              >
+                <span className="text-indigo-400 font-bold text-sm">!</span>
+                <span>Callout</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => addBlock('button')}
+                className="py-1.5 px-3.5 bg-slate-900 hover:bg-slate-850 border border-slate-800 hover:border-slate-700 text-slate-200 hover:text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
+              >
+                <span className="text-indigo-400 font-bold text-sm">▢</span>
+                <span>Button</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => addBlock('table')}
+                className="py-1.5 px-3.5 bg-slate-900 hover:bg-slate-850 border border-slate-800 hover:border-slate-700 text-slate-200 hover:text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
+              >
+                <Grid className="w-3.5 h-3.5 text-indigo-400" />
+                <span>Table</span>
               </button>
             </div>
 
@@ -749,13 +1017,23 @@ export default function BlogFormTab({ blogToEdit, onSave, onCancel, onBackToDash
                                 placeholder="https://images.unsplash.com/photo-..."
                                 className="w-full bg-slate-950 border border-slate-850 rounded-xl px-3.5 py-2 text-xs text-slate-300 focus:outline-none focus:border-indigo-500 transition-all font-mono"
                               />
-                              <div className="relative border border-dashed border-slate-850 hover:border-slate-700 rounded-lg py-2 px-3 text-center transition-colors cursor-pointer bg-slate-950 flex items-center justify-center gap-2">
-                                <Upload className="w-3.5 h-3.5 text-slate-500" />
-                                <span className="text-[11px] text-slate-400">Upload replacement file</span>
+                              <div className={`relative border border-dashed rounded-lg py-2 px-3 text-center transition-colors bg-slate-950 flex items-center justify-center gap-2 ${isUploading ? 'border-indigo-500/50 opacity-60' : 'border-slate-850 hover:border-slate-700 cursor-pointer'}`}>
+                                {isUploading ? (
+                                  <>
+                                    <div className="w-4 h-4 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin"></div>
+                                    <span className="text-[11px] text-indigo-400">Uploading...</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Upload className="w-3.5 h-3.5 text-slate-500" />
+                                    <span className="text-[11px] text-slate-400">Upload replacement file</span>
+                                  </>
+                                )}
                                 <input 
                                   type="file" 
                                   accept="image/*"
                                   onChange={(e) => handleImageBlockUpload(index, e)}
+                                  disabled={isUploading}
                                   className="absolute inset-0 opacity-0 cursor-pointer"
                                 />
                               </div>
@@ -815,6 +1093,239 @@ export default function BlogFormTab({ blogToEdit, onSave, onCancel, onBackToDash
                                 </button>
                               </div>
                             ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Code Block */}
+                      {block.type === 'code' && (
+                        <div className="space-y-1.5">
+                          <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                            <span className="text-indigo-400 font-mono font-bold text-xs">{'{ }'}</span>
+                            <span>Code Block</span>
+                          </label>
+                          <div className="grid grid-cols-4 gap-3">
+                            <select
+                              value={block.language || 'javascript'}
+                              onChange={(e) => {
+                                setFormData(prev => {
+                                  const updated = [...prev.content];
+                                  updated[index] = { ...updated[index], language: e.target.value };
+                                  return { ...prev, content: updated };
+                                });
+                              }}
+                              className="col-span-1 bg-slate-950 border border-slate-850 rounded-xl px-3 py-2 text-xs text-slate-300 focus:outline-none focus:border-indigo-500 transition-all cursor-pointer"
+                            >
+                              <option value="javascript" className="bg-slate-950">JavaScript</option>
+                              <option value="python" className="bg-slate-950">Python</option>
+                              <option value="html" className="bg-slate-950">HTML</option>
+                              <option value="css" className="bg-slate-950">CSS</option>
+                              <option value="bash" className="bg-slate-950">Bash</option>
+                              <option value="json" className="bg-slate-950">JSON</option>
+                              <option value="typescript" className="bg-slate-950">TypeScript</option>
+                            </select>
+                          </div>
+                          <textarea
+                            value={block.code || ''}
+                            onChange={(e) => {
+                              setFormData(prev => {
+                                const updated = [...prev.content];
+                                updated[index] = { ...updated[index], code: e.target.value };
+                                return { ...prev, content: updated };
+                              });
+                            }}
+                            rows={5}
+                            placeholder="Paste your code here..."
+                            className="w-full bg-slate-950 border border-slate-850 focus:border-indigo-500 rounded-xl px-4 py-3 text-xs font-mono text-slate-200 focus:outline-none transition-all"
+                          />
+                        </div>
+                      )}
+
+                      {/* Video Block */}
+                      {block.type === 'video' && (
+                        <div className="space-y-1.5">
+                          <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                            <span className="text-indigo-400 font-bold text-xs">▶</span>
+                            <span>Video Embed URL</span>
+                          </label>
+                          <input
+                            type="url"
+                            value={block.url || ''}
+                            onChange={(e) => {
+                              setFormData(prev => {
+                                const updated = [...prev.content];
+                                updated[index] = { ...updated[index], url: e.target.value };
+                                return { ...prev, content: updated };
+                              });
+                            }}
+                            placeholder="https://www.youtube.com/watch?v=..."
+                            className="w-full bg-slate-950 border border-slate-850 rounded-xl px-4 py-2.5 text-xs text-slate-300 focus:outline-none focus:border-indigo-500 transition-all"
+                          />
+                        </div>
+                      )}
+
+                      {/* Callout Block */}
+                      {block.type === 'callout' && (
+                        <div className="space-y-1.5">
+                          <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                            <span className="text-indigo-400 font-bold text-xs">!</span>
+                            <span>Callout Text</span>
+                          </label>
+                          <div className="flex gap-2 mb-2">
+                            {['info', 'warning', 'success', 'danger'].map((style) => (
+                              <button
+                                key={style}
+                                type="button"
+                                onClick={() => {
+                                  setFormData(prev => {
+                                    const updated = [...prev.content];
+                                    updated[index] = { ...updated[index], style };
+                                    return { ...prev, content: updated };
+                                  });
+                                }}
+                                className={`py-1 px-2.5 rounded-lg text-[10px] font-bold uppercase transition-all cursor-pointer ${
+                                  (block.style || 'info') === style
+                                    ? 'bg-indigo-600 text-white'
+                                    : 'bg-slate-900 text-slate-400 border border-slate-800'
+                                }`}
+                              >
+                                {style}
+                              </button>
+                            ))}
+                          </div>
+                          <textarea
+                            value={block.text || ''}
+                            onChange={(e) => {
+                              setFormData(prev => {
+                                const updated = [...prev.content];
+                                updated[index] = { ...updated[index], text: e.target.value };
+                                return { ...prev, content: updated };
+                              });
+                            }}
+                            rows={2}
+                            placeholder="Callout message..."
+                            className="w-full bg-slate-950 border border-slate-850 focus:border-indigo-500 rounded-xl px-4 py-3 text-xs text-slate-200 focus:outline-none transition-all"
+                          />
+                        </div>
+                      )}
+
+                      {/* Button Block */}
+                      {block.type === 'button' && (
+                        <div className="space-y-1.5">
+                          <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                            <span className="text-indigo-400 font-bold text-xs">▢</span>
+                            <span>Button Link</span>
+                          </label>
+                          <div className="grid grid-cols-2 gap-3">
+                            <input
+                              type="text"
+                              value={block.text || ''}
+                              onChange={(e) => {
+                                setFormData(prev => {
+                                  const updated = [...prev.content];
+                                  updated[index] = { ...updated[index], text: e.target.value };
+                                  return { ...prev, content: updated };
+                                });
+                              }}
+                              placeholder="Button Text"
+                              className="bg-slate-950 border border-slate-850 rounded-xl px-4 py-2.5 text-xs text-slate-300 focus:outline-none focus:border-indigo-500 transition-all"
+                            />
+                            <input
+                              type="url"
+                              value={block.url || ''}
+                              onChange={(e) => {
+                                setFormData(prev => {
+                                  const updated = [...prev.content];
+                                  updated[index] = { ...updated[index], url: e.target.value };
+                                  return { ...prev, content: updated };
+                                });
+                              }}
+                              placeholder="/contact"
+                              className="bg-slate-950 border border-slate-850 rounded-xl px-4 py-2.5 text-xs text-slate-300 focus:outline-none focus:border-indigo-500 transition-all"
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Table Block */}
+                      {block.type === 'table' && (
+                        <div className="space-y-1.5">
+                          <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                            <Grid className="w-3.5 h-3.5 text-indigo-400" />
+                            <span>Table Editor</span>
+                          </label>
+                          <div className="space-y-2 overflow-x-auto">
+                            <div className="flex gap-2">
+                              {(block.headers || []).map((header, hIdx) => (
+                                <input
+                                  key={hIdx}
+                                  type="text"
+                                  value={header}
+                                  onChange={(e) => {
+                                    setFormData(prev => {
+                                      const updated = [...prev.content];
+                                      const headers = [...(updated[index].headers || [])];
+                                      headers[hIdx] = e.target.value;
+                                      updated[index] = { ...updated[index], headers };
+                                      return { ...prev, content: updated };
+                                    });
+                                  }}
+                                  placeholder={`Header ${hIdx + 1}`}
+                                  className="flex-1 min-w-[120px] bg-slate-950 border border-slate-850 rounded-lg px-3 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-indigo-500 transition-all"
+                                />
+                              ))}
+                            </div>
+                            {(block.rows || []).map((row, rIdx) => (
+                              <div key={rIdx} className="flex gap-2">
+                                {row.map((cell, cIdx) => (
+                                  <input
+                                    key={cIdx}
+                                    type="text"
+                                    value={cell}
+                                    onChange={(e) => {
+                                      setFormData(prev => {
+                                        const updated = [...prev.content];
+                                        const rows = updated[index].rows.map(r => [...r]);
+                                        rows[rIdx][cIdx] = e.target.value;
+                                        updated[index] = { ...updated[index], rows };
+                                        return { ...prev, content: updated };
+                                      });
+                                    }}
+                                    placeholder={`Row ${rIdx + 1}, Col ${cIdx + 1}`}
+                                    className="flex-1 min-w-[120px] bg-slate-950 border border-slate-850 rounded-lg px-3 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-indigo-500 transition-all"
+                                  />
+                                ))}
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setFormData(prev => {
+                                      const updated = [...prev.content];
+                                      updated[index] = { ...updated[index], rows: updated[index].rows.filter((_, i) => i !== rIdx) };
+                                      return { ...prev, content: updated };
+                                    });
+                                  }}
+                                  className="p-1.5 text-slate-500 hover:text-red-400 transition-colors cursor-pointer"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                </button>
+                              </div>
+                            ))}
+                            <div className="flex gap-2">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setFormData(prev => {
+                                    const updated = [...prev.content];
+                                    const cols = (updated[index].headers || []).length || 2;
+                                    updated[index] = { ...updated[index], rows: [...(updated[index].rows || []), Array(cols).fill('')] };
+                                    return { ...prev, content: updated };
+                                  });
+                                }}
+                                className="py-1 px-3 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 text-[10px] font-bold rounded-lg transition-all cursor-pointer"
+                              >
+                                + Add Row
+                              </button>
+                            </div>
                           </div>
                         </div>
                       )}

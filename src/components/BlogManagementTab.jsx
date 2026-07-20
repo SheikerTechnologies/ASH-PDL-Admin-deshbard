@@ -25,6 +25,7 @@ import {
 
 export default function BlogManagementTab({ 
   blogs, 
+  blogsLoading,
   onAddNewBlog, 
   onEditBlog, 
   onDeleteBlog, 
@@ -36,9 +37,10 @@ export default function BlogManagementTab({
 
   // Filter and Sort logic
   const filteredBlogs = blogs.filter(blog => {
+    const authorName = typeof blog.author === 'object' ? (blog.author.name || '') : (blog.author || '');
     const matchesSearch = 
       blog.title.toLowerCase().includes(search.toLowerCase()) ||
-      blog.author.toLowerCase().includes(search.toLowerCase()) ||
+      authorName.toLowerCase().includes(search.toLowerCase()) ||
       (blog.excerpt && blog.excerpt.toLowerCase().includes(search.toLowerCase())) ||
       (blog.tags && blog.tags.some(tag => tag.toLowerCase().includes(search.toLowerCase())));
       
@@ -141,6 +143,12 @@ export default function BlogManagementTab({
       </div>
 
       {/* Blog Posts Display Table / Mobile Cards */}
+      {blogsLoading ? (
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-12 text-center shadow-xl">
+          <div className="w-8 h-8 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
+          <p className="text-xs text-slate-400 font-medium">Loading blog posts...</p>
+        </div>
+      ) : (
       <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
         
         {/* Desktop View Table */}
@@ -168,16 +176,16 @@ export default function BlogManagementTab({
               ) : (
                 filteredBlogs.map(blog => (
                   <tr 
-                    key={blog.id}
+                    key={blog._id}
                     className="hover:bg-slate-950/25 transition-colors text-xs text-slate-300"
                   >
                     
                     {/* Thumbnail Column */}
                     <td className="py-3 px-5">
                       <div className="w-14 h-9 rounded-lg border border-slate-800 bg-slate-950 overflow-hidden shrink-0 flex items-center justify-center">
-                        {blog.thumbnail ? (
+                        {(typeof blog.thumbnail === 'object' ? blog.thumbnail.url : blog.thumbnail) ? (
                           <img 
-                            src={blog.thumbnail} 
+                            src={typeof blog.thumbnail === 'object' ? blog.thumbnail.url : blog.thumbnail} 
                             alt={blog.title} 
                             referrerPolicy="no-referrer"
                             className="w-full h-full object-cover"
@@ -213,9 +221,11 @@ export default function BlogManagementTab({
                     <td className="py-3 px-5">
                       <div className="flex items-center gap-1.5">
                         <div className="w-5 h-5 rounded-full bg-slate-850 flex items-center justify-center text-xs font-bold text-indigo-400 shrink-0 border border-slate-800">
-                          {blog.author.charAt(0)}
+                          {(typeof blog.author === 'object' ? blog.author.name : blog.author || '').charAt(0)}
                         </div>
-                        <span className="font-medium text-slate-200">{blog.author}</span>
+                        <span className="font-medium text-slate-200">
+                          {typeof blog.author === 'object' ? blog.author.name : blog.author}
+                        </span>
                       </div>
                     </td>
 
@@ -275,7 +285,7 @@ export default function BlogManagementTab({
                         </button>
                         <button
                           type="button"
-                          onClick={() => onDeleteBlog(blog.id)}
+                          onClick={() => onDeleteBlog(blog._id)}
                           className="p-1.5 hover:bg-slate-900 text-slate-400 hover:text-red-400 rounded-lg border border-transparent hover:border-slate-800 transition-all cursor-pointer"
                           title="Delete"
                         >
@@ -301,15 +311,15 @@ export default function BlogManagementTab({
           ) : (
             filteredBlogs.map(blog => (
               <div 
-                key={blog.id} 
+                key={blog._id} 
                 className="p-4 space-y-4 hover:bg-slate-950/10 transition-colors"
               >
                 {/* Header info */}
                 <div className="flex gap-3">
                   <div className="w-16 h-11 rounded-lg border border-slate-800 bg-slate-950 overflow-hidden shrink-0 flex items-center justify-center">
-                    {blog.thumbnail ? (
+                    {(typeof blog.thumbnail === 'object' ? blog.thumbnail.url : blog.thumbnail) ? (
                       <img 
-                        src={blog.thumbnail} 
+                        src={typeof blog.thumbnail === 'object' ? blog.thumbnail.url : blog.thumbnail} 
                         alt={blog.title} 
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-cover"
@@ -345,7 +355,9 @@ export default function BlogManagementTab({
                 <div className="grid grid-cols-2 gap-2 text-xs text-slate-400 bg-slate-950/40 p-2.5 border border-slate-850/60 rounded-xl">
                   <div>
                     <span className="text-[11px] font-bold text-slate-500 block uppercase">AUTHOR</span>
-                    <span className="text-slate-200 font-medium">{blog.author}</span>
+                    <span className="text-slate-200 font-medium">
+                      {typeof blog.author === 'object' ? blog.author.name : blog.author}
+                    </span>
                   </div>
                   <div>
                     <span className="text-[11px] font-bold text-slate-500 block uppercase">VIEWS</span>
@@ -380,7 +392,7 @@ export default function BlogManagementTab({
                   </button>
                   <button
                     type="button"
-                    onClick={() => onDeleteBlog(blog.id)}
+                    onClick={() => onDeleteBlog(blog._id)}
                     className="py-1.5 px-2 bg-slate-950 hover:bg-red-950/30 border border-slate-850 hover:border-red-900/55 text-slate-400 hover:text-red-400 text-[11px] font-semibold rounded-lg flex items-center transition-all cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -392,6 +404,7 @@ export default function BlogManagementTab({
         </div>
 
       </div>
+      )}
 
     </div>
   );

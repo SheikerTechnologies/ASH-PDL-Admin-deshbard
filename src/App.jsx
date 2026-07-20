@@ -26,8 +26,6 @@ export default function App() {
   const [admin, setAdmin] = useState(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
 
-  const [blogs, setBlogs] = useState([]);
-
   const [activeTab, setActiveTab] = useState("overview");
 
   // Projects State
@@ -108,11 +106,17 @@ export default function App() {
     },
   });
 
-  // Sync to local storage on blog updates
-  const syncBlogs = (updatedList) => {
-    setBlogs(updatedList);
-    localStorage.setItem("apex_blogs", JSON.stringify(updatedList));
-  };
+  //  blogs
+
+  const { data: blogs = [], isLoading: blogsLoading } = useQuery({
+    queryKey: ["blogs"],
+
+    queryFn: async () => {
+      const { data } = await axiosInstance.get(`/blogs?search=${search}`);
+
+      return data;
+    },
+  });
 
   // Sync to local storage on inquiry updates
 
@@ -227,6 +231,65 @@ export default function App() {
   };
 
   // Blog managers
+  const createBlogMutation = useMutation({
+    mutationFn: (blog) => {
+      return axiosInstance.post("/blogs", blog);
+    },
+
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["blogs"],
+      });
+
+      triggerToast("Blog post published.");
+
+      setBlogToEdit(null);
+      setActiveTab("blogs");
+    },
+
+    onError: (err) => {
+      const msg = err?.response?.data?.message || err?.message || "Failed to create blog.";
+      triggerToast(msg);
+    },
+  });
+
+  const updateBlogMutation = useMutation({
+    mutationFn: ({ id, data }) => axiosInstance.patch(`/blogs/${id}`, data),
+
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["blogs"],
+      });
+
+      triggerToast("Blog post updated.");
+
+      setBlogToEdit(null);
+      setActiveTab("blogs");
+    },
+
+    onError: (err) => {
+      const msg = err?.response?.data?.message || err?.message || "Failed to update blog.";
+      triggerToast(msg);
+    },
+  });
+
+  const deleteBlogMutation = useMutation({
+    mutationFn: (id) => axiosInstance.delete(`/blogs/${id}`),
+
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["blogs"],
+      });
+
+      triggerToast("Blog post deleted.");
+    },
+
+    onError: (err) => {
+      const msg = err?.response?.data?.message || err?.message || "Failed to delete blog.";
+      triggerToast(msg);
+    },
+  });
+
   const handleAddNewBlogTrigger = () => {
     setBlogToEdit(null);
     setActiveTab("add_blog");
@@ -242,27 +305,14 @@ export default function App() {
     setIsBlogPreviewOpen(true);
   };
 
-  const handleSaveBlog = (savedBlog) => {
-    let updatedList = [];
-    if (savedBlog.id) {
-      // Editing existing
-      updatedList = blogs.map((b) => (b.id === savedBlog.id ? savedBlog : b));
-      triggerToast(`Blog post "${savedBlog.title}" updated.`);
-    } else {
-      // Creating new
-      const newId = `blog-${Date.now()}`;
-      const finalBlog = {
-        ...savedBlog,
-        id: newId,
-        views: Math.floor(Math.random() * 15) + 5, // realistic initial view count
-      };
-      updatedList = [finalBlog, ...blogs];
-      triggerToast(`New blog post "${savedBlog.title}" created.`);
-    }
+  const handleSaveBlog = (blog) => {
+    const { _id, createdAt, updatedAt, views, ...cleanData } = blog;
 
-    syncBlogs(updatedList);
-    setBlogToEdit(null);
-    setActiveTab("blogs");
+    if (blogToEdit) {
+      updateBlogMutation.mutate({ id: blogToEdit._id, data: cleanData });
+    } else {
+      createBlogMutation.mutate(cleanData);
+    }
   };
 
   const handleDeleteBlog = (blogId) => {
@@ -270,10 +320,7 @@ export default function App() {
   };
 
   const executeDeleteBlog = (blogId) => {
-    const blogToDelete = blogs.find((b) => String(b.id) === String(blogId));
-    const updatedList = blogs.filter((b) => String(b.id) !== String(blogId));
-    syncBlogs(updatedList);
-    triggerToast(`"${blogToDelete?.title || "Blog"}" successfully removed.`);
+    deleteBlogMutation.mutate(blogId);
   };
 
   // Layout Design managers
@@ -552,6 +599,7 @@ export default function App() {
           {activeTab === "blogs" && (
             <BlogManagementTab
               blogs={blogs}
+              blogsLoading={blogsLoading}
               onAddNewBlog={handleAddNewBlogTrigger}
               onEditBlog={handleEditBlogTrigger}
               onDeleteBlog={handleDeleteBlog}
@@ -571,6 +619,7 @@ export default function App() {
                 setBlogToEdit(null);
                 setActiveTab("overview");
               }}
+              isSubmitting={createBlogMutation.isPending || updateBlogMutation.isPending}
             />
           )}
         </div>
@@ -591,7 +640,7 @@ export default function App() {
       <ConfirmDialog
         isOpen={!!deleteConfirmBlogId}
         title="Delete Blog Post?"
-        message={`Are you sure you want to delete "${blogs.find((b) => b.id === deleteConfirmBlogId)?.title || "this article"}"? This action cannot be undone.`}
+        message={`Are you sure you want to delete "${blogs.find((b) => b._id === deleteConfirmBlogId)?.title || "this article"}"? This action cannot be undone.`}
         onConfirm={() => {
           executeDeleteBlog(deleteConfirmBlogId);
           setDeleteConfirmBlogId(null);
