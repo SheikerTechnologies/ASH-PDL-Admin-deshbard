@@ -10,7 +10,6 @@ import {
   Calendar, 
   Clock, 
   Tag, 
-  Globe, 
   Layout, 
   Bookmark,
   Share2,
@@ -283,27 +282,7 @@ export default function BlogPreviewModal({ isOpen, onClose, blog }) {
               </div>
             )}
 
-            {/* Meta/SEO Insights */}
-            <div className="border-t border-slate-800/60 pt-6 mt-6 bg-slate-950/20 p-5 rounded-2xl border border-slate-800/60">
-              <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5 mb-3">
-                <Globe className="w-3.5 h-3.5 text-indigo-400" />
-                <span>SEO Indexing Mock Insights</span>
-              </h4>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-[11px] text-slate-400 leading-relaxed">
-                <div className="space-y-1">
-                  <span className="font-semibold text-slate-300">Meta Title:</span>
-                  <p className="font-mono bg-slate-950 p-2 rounded border border-slate-850 truncate">{blog.seo?.metaTitle || blog.title}</p>
-                </div>
-                <div className="space-y-1">
-                  <span className="font-semibold text-slate-300">Keywords:</span>
-                  <p className="font-mono bg-slate-950 p-2 rounded border border-slate-850 truncate">{blog.seo?.keywords || 'N/A'}</p>
-                </div>
-                <div className="md:col-span-2 space-y-1">
-                  <span className="font-semibold text-slate-300">Meta Description:</span>
-                  <p className="font-mono bg-slate-950 p-2 rounded border border-slate-850 text-slate-300 line-clamp-2">{blog.seo?.metaDescription || 'No custom description configured'}</p>
-                </div>
-              </div>
-            </div>
+
 
           </div>
 

@@ -27,7 +27,6 @@ import {
   ChevronRight,
   Settings,
   Grid,
-  Globe,
   ArrowLeft
 } from 'lucide-react';
 import { uploadImage } from '../api/upload';
@@ -40,20 +39,11 @@ export default function BlogFormTab({ blogToEdit, onSave, onCancel, onBackToDash
     author: '',
     excerpt: '',
     category: '',
-    readTime: '',
     tags: [],
     featured: false,
     status: 'Draft',
     publishDate: '',
-    content: [],
-    seo: {
-      metaTitle: '',
-      metaDescription: '',
-      keywords: '',
-      canonical: '',
-      ogImage: '',
-      robots: 'index,follow'
-    }
+    content: []
   });
 
   const [newTag, setNewTag] = useState('');
@@ -68,10 +58,8 @@ export default function BlogFormTab({ blogToEdit, onSave, onCancel, onBackToDash
     thumbnail: typeof blog.thumbnail === 'string' ? { url: blog.thumbnail, alt: '' } : blog.thumbnail || '',
     excerpt: blog.excerpt || '',
     category: blog.category || '',
-    readTime: blog.readTime || '',
     tags: blog.tags || [],
-    content: blog.content || [],
-    seo: blog.seo || { metaTitle: '', metaDescription: '', keywords: '', canonical: '', ogImage: '', robots: 'index,follow' }
+    content: blog.content || []
   });
 
   // Load blog to edit if present
@@ -87,7 +75,6 @@ export default function BlogFormTab({ blogToEdit, onSave, onCancel, onBackToDash
         author: '',
         excerpt: '',
         category: '',
-        readTime: '',
         tags: [],
         featured: false,
         status: 'Draft',
@@ -95,15 +82,7 @@ export default function BlogFormTab({ blogToEdit, onSave, onCancel, onBackToDash
         content: [
           { type: 'heading', text: '' },
           { type: 'paragraph', text: '' }
-        ],
-        seo: {
-          metaTitle: '',
-          metaDescription: '',
-          keywords: '',
-          canonical: '',
-          ogImage: '',
-          robots: 'index,follow'
-        }
+        ]
       });
     }
     setActiveTab('details');
@@ -489,34 +468,19 @@ export default function BlogFormTab({ blogToEdit, onSave, onCancel, onBackToDash
               />
             </div>
 
-            {/* Category & Read Time */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <div className="space-y-2">
-                <label htmlFor="blog-category-input" className="block text-xs font-semibold text-slate-400 uppercase tracking-wider">
-                  Category
-                </label>
-                <input
-                  type="text"
-                  id="blog-category-input"
-                  value={formData.category}
-                  onChange={(e) => setFormData(prev => ({ ...prev, category: e.target.value }))}
-                  placeholder="e.g. Real Estate, Market Analysis"
-                  className="w-full bg-slate-950 border border-slate-800 hover:border-slate-700 focus:border-indigo-500 rounded-xl px-4 py-3 text-sm text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500/50 transition-all placeholder:text-slate-650"
-                />
-              </div>
-              <div className="space-y-2">
-                <label htmlFor="blog-readtime-input" className="block text-xs font-semibold text-slate-400 uppercase tracking-wider">
-                  Read Time
-                </label>
-                <input
-                  type="text"
-                  id="blog-readtime-input"
-                  value={formData.readTime}
-                  onChange={(e) => setFormData(prev => ({ ...prev, readTime: e.target.value }))}
-                  placeholder="e.g. 6 min read"
-                  className="w-full bg-slate-950 border border-slate-800 hover:border-slate-700 focus:border-indigo-500 rounded-xl px-4 py-3 text-sm text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500/50 transition-all placeholder:text-slate-650"
-                />
-              </div>
+            {/* Category */}
+            <div className="space-y-2">
+              <label htmlFor="blog-category-input" className="block text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                Category
+              </label>
+              <input
+                type="text"
+                id="blog-category-input"
+                value={formData.category}
+                onChange={(e) => setFormData(prev => ({ ...prev, category: e.target.value }))}
+                placeholder="e.g. Real Estate, Market Analysis"
+                className="w-full bg-slate-950 border border-slate-800 hover:border-slate-700 focus:border-indigo-500 rounded-xl px-4 py-3 text-sm text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500/50 transition-all placeholder:text-slate-650"
+              />
             </div>
 
             {/* Publish Settings */}
@@ -672,78 +636,7 @@ export default function BlogFormTab({ blogToEdit, onSave, onCancel, onBackToDash
               </div>
             </div>
 
-            {/* SEO Settings */}
-            <div className="bg-slate-950/40 border border-slate-850 rounded-2xl p-6 space-y-4">
-              <div className="flex items-center gap-2 pb-2 border-b border-slate-800/60">
-                <Globe className="w-4 h-4 text-indigo-400" />
-                <h3 className="text-xs font-bold text-slate-300 uppercase tracking-wider">SEO Settings</h3>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2 md:col-span-2">
-                  <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider">Meta Title</label>
-                  <input
-                    type="text"
-                    value={formData.seo.metaTitle}
-                    onChange={(e) => setFormData(prev => ({ ...prev, seo: { ...prev.seo, metaTitle: e.target.value } }))}
-                    placeholder="SEO title (defaults to article title)"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-300 focus:outline-none focus:border-indigo-500 transition-all"
-                  />
-                </div>
-                <div className="space-y-2 md:col-span-2">
-                  <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider">Meta Description</label>
-                  <textarea
-                    value={formData.seo.metaDescription}
-                    onChange={(e) => setFormData(prev => ({ ...prev, seo: { ...prev.seo, metaDescription: e.target.value } }))}
-                    rows={2}
-                    placeholder="Brief description for search engines"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-300 focus:outline-none focus:border-indigo-500 transition-all"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider">Keywords</label>
-                  <input
-                    type="text"
-                    value={formData.seo.keywords}
-                    onChange={(e) => setFormData(prev => ({ ...prev, seo: { ...prev.seo, keywords: e.target.value } }))}
-                    placeholder="real estate, dhaka, luxury"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-300 focus:outline-none focus:border-indigo-500 transition-all"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider">Robots</label>
-                  <select
-                    value={formData.seo.robots}
-                    onChange={(e) => setFormData(prev => ({ ...prev, seo: { ...prev.seo, robots: e.target.value } }))}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-300 focus:outline-none focus:border-indigo-500 transition-all cursor-pointer"
-                  >
-                    <option value="index,follow" className="bg-slate-950">index, follow</option>
-                    <option value="noindex,follow" className="bg-slate-950">noindex, follow</option>
-                    <option value="index,nofollow" className="bg-slate-950">index, nofollow</option>
-                    <option value="noindex,nofollow" className="bg-slate-950">noindex, nofollow</option>
-                  </select>
-                </div>
-                <div className="space-y-2">
-                  <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider">Canonical URL</label>
-                  <input
-                    type="url"
-                    value={formData.seo.canonical}
-                    onChange={(e) => setFormData(prev => ({ ...prev, seo: { ...prev.seo, canonical: e.target.value } }))}
-                    placeholder="https://..."
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-300 focus:outline-none focus:border-indigo-500 transition-all"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider">OG Image</label>
-                  <input
-                    type="url"
-                    value={formData.seo.ogImage}
-                    onChange={(e) => setFormData(prev => ({ ...prev, seo: { ...prev.seo, ogImage: e.target.value } }))}
-                    placeholder="https://..."
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-300 focus:outline-none focus:border-indigo-500 transition-all"
-                  />
-                </div>
-              </div>
-            </div>
+
           </div>
         )}
 
