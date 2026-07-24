@@ -16,7 +16,6 @@ import BlogFormTab from "./components/BlogFormTab";
 import BlogPreviewModal from "./components/BlogPreviewModal";
 import DesignWorkTab from "./components/DesignWork/DesignWorkTab";
 import LayoutDesignsTab from "./components/LayoutDesignsTab";
-import ContactFormTab from "./components/ContactFormTab";
 import InquiriesListTab from "./components/InquiriesListTab";
 import ConfirmDialog from "./components/ConfirmDialog";
 import { Check } from "lucide-react";
@@ -394,26 +393,6 @@ export default function App() {
   };
 
   // Inquiry managers
-  const saveInquiryMutation = useMutation({
-    mutationFn: (newInquiry) => axiosInstance.post("/inquiries", newInquiry),
-
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["inquiries"],
-      });
-
-      triggerToast("Inquiry received!");
-    },
-
-    onError: (err) => {
-      console.log(err);
-    },
-  });
-
-  const handleSaveInquiry = (newInq) => {
-    saveInquiryMutation.mutate(newInq);
-  };
-
   const updateInquiryMutation = useMutation({
     mutationFn: ({ id, status }) =>
       axiosInstance.patch(`/inquiries/${id}`, {
@@ -532,12 +511,7 @@ export default function App() {
               onNavigateToDesigns={() => setActiveTab("designs")}
               onNavigateToLayouts={() => setActiveTab("layouts")}
               onNavigateToInquiries={() => setActiveTab("inquiries")}
-              onNavigateToContactForm={() => setActiveTab("contact_form")}
             />
-          )}
-
-          {activeTab === "contact_form" && (
-            <ContactFormTab onSubmitInquiry={handleSaveInquiry} />
           )}
 
           {activeTab === "inquiries" && (

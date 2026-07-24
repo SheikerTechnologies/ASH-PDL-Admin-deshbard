@@ -4,7 +4,7 @@
  */
 
 import React from 'react';
-import { LayoutDashboard, ListFilter, PlusCircle, LogOut, Shield, Home, Menu, X, BookOpen, PenSquare, Images, Layers, MessageSquare, Inbox } from 'lucide-react';
+import { LayoutDashboard, ListFilter, PlusCircle, LogOut, Shield, Home, Menu, X, BookOpen, PenSquare, Images, Layers, Inbox } from 'lucide-react';
 
 export default function Sidebar({
   activeTab,
@@ -25,12 +25,6 @@ export default function Sidebar({
       label: 'Dashboard Overview',
       icon: LayoutDashboard,
       description: 'Portfolio overview & charts',
-    },
-    {
-      id: 'contact_form',
-      label: 'Client Contact Form',
-      icon: MessageSquare,
-      description: 'Fill out guest contact form',
     },
     {
       id: 'inquiries',

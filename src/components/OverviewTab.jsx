@@ -26,8 +26,7 @@ export default function OverviewTab({
   onNavigateToAddBlog,
   onNavigateToDesigns,
   onNavigateToLayouts,
-  onNavigateToInquiries,
-  onNavigateToContactForm
+  onNavigateToInquiries
 }) {
   const totalProjects = projects.length;
   const totalBlogs = blogs.length;
