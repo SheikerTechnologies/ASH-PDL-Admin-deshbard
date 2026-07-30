@@ -18,6 +18,7 @@ import DesignWorkTab from "./components/DesignWork/DesignWorkTab";
 import LayoutDesignsTab from "./components/LayoutDesignsTab";
 import InquiriesListTab from "./components/InquiriesListTab";
 import ConfirmDialog from "./components/ConfirmDialog";
+import ErrorBoundary from "./components/ErrorBoundary";
 import { Check } from "lucide-react";
 import axiosInstance from "./api/axios";
 
@@ -76,8 +77,7 @@ export default function App() {
 
     queryFn: async () => {
       const { data } = await axiosInstance.get(`/projects?search=${search}`);
-
-      return data;
+      return Array.isArray(data) ? data : [];
     },
   });
 
@@ -523,19 +523,21 @@ export default function App() {
           )}
 
           {activeTab === "projects" && (
-            <ProjectsListTab
-              projects={projects}
-              Search={search}
-              setSearch={setSearch}
-              projectsLoading={projectsLoading}
-              onEditProject={handleEditTrigger}
-              onDeleteProject={handleDeleteProject}
-              onBack={() => setActiveTab("overview")}
-              onAddNewProject={() => {
-                setProjectToEdit(null);
-                setActiveTab("add_project");
-              }}
-            />
+            <ErrorBoundary>
+              <ProjectsListTab
+                projects={projects}
+                Search={search}
+                setSearch={setSearch}
+                projectsLoading={projectsLoading}
+                onEditProject={handleEditTrigger}
+                onDeleteProject={handleDeleteProject}
+                onBack={() => setActiveTab("overview")}
+                onAddNewProject={() => {
+                  setProjectToEdit(null);
+                  setActiveTab("add_project");
+                }}
+              />
+            </ErrorBoundary>
           )}
 
           {activeTab === "add_project" && (
