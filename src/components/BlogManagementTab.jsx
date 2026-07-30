@@ -33,30 +33,33 @@ export default function BlogManagementTab({
 }) {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
-  const [sortBy, setSortBy] = useState('newest'); // 'newest' | 'oldest' | 'views'
+  const [sortBy, setSortBy] = useState('newest');
 
-  // Filter and Sort logic
-  const filteredBlogs = blogs.filter(blog => {
-    const authorName = typeof blog.author === 'object' ? (blog.author.name || '') : (blog.author || '');
-    const matchesSearch = 
-      blog.title.toLowerCase().includes(search.toLowerCase()) ||
-      authorName.toLowerCase().includes(search.toLowerCase()) ||
-      (blog.excerpt && blog.excerpt.toLowerCase().includes(search.toLowerCase())) ||
-      (blog.tags && blog.tags.some(tag => tag.toLowerCase().includes(search.toLowerCase())));
-      
+  const safeBlogs = Array.isArray(blogs) ? blogs : [];
+
+  const safeString = (val, fallback = '') => val != null && typeof val === 'string' ? val : fallback;
+  const safeArray = (val) => Array.isArray(val) ? val : [];
+
+  const filteredBlogs = safeBlogs.filter(blog => {
+    if (!blog || typeof blog !== 'object') return false;
+    const authorName = blog.author && typeof blog.author === 'object'
+      ? safeString(blog.author.name)
+      : safeString(blog.author);
+    const title = safeString(blog.title).toLowerCase();
+    const searchLower = search.toLowerCase();
+    const matchesSearch =
+      title.includes(searchLower) ||
+      authorName.toLowerCase().includes(searchLower) ||
+      (blog.excerpt && safeString(blog.excerpt).toLowerCase().includes(searchLower)) ||
+      (Array.isArray(blog.tags) && blog.tags.some(tag => safeString(tag).toLowerCase().includes(searchLower)));
     const matchesStatus = statusFilter === 'All' || blog.status === statusFilter;
-    
     return matchesSearch && matchesStatus;
   }).sort((a, b) => {
     if (sortBy === 'newest') {
-      const dateA = a.publishDate || '0000-00-00';
-      const dateB = b.publishDate || '0000-00-00';
-      return dateB.localeCompare(dateA);
+      return (safeString(b.publishDate) || '0000-00-00').localeCompare(safeString(a.publishDate) || '0000-00-00');
     }
     if (sortBy === 'oldest') {
-      const dateA = a.publishDate || '9999-99-99';
-      const dateB = b.publishDate || '9999-99-99';
-      return dateA.localeCompare(dateB);
+      return (safeString(a.publishDate) || '9999-99-99').localeCompare(safeString(b.publishDate) || '9999-99-99');
     }
     if (sortBy === 'views') {
       return (b.views || 0) - (a.views || 0);
@@ -174,19 +177,36 @@ export default function BlogManagementTab({
                   </td>
                 </tr>
               ) : (
-                filteredBlogs.map(blog => (
+                filteredBlogs.map((blog, blogIdx) => {
+                  const blogTitle = blog?.title || 'Untitled Blog';
+                  const blogExcerpt = blog?.excerpt || '';
+                  const blogTags = Array.isArray(blog?.tags) ? blog.tags : [];
+                  const blogViews = blog?.views != null ? blog.views : 0;
+                  const blogPublishDate = blog?.publishDate || '';
+                  const blogStatus = blog?.status || 'Draft';
+                  const blogId = blog?._id || blog?.id || `blog-${blogIdx}`;
+                  const blogAuthorName = blog?.author && typeof blog.author === 'object'
+                    ? (blog.author.name || 'Unknown')
+                    : (blog?.author || 'Unknown');
+                  const blogAvatar = blog?.author && typeof blog.author === 'object' ? (blog.author.avatar || '') : '';
+                  const blogThumbnail = blog?.thumbnail && typeof blog.thumbnail === 'object'
+                    ? (blog.thumbnail.url || '')
+                    : (blog?.thumbnail || '');
+                  const blogThumbnailAlt = blog?.thumbnail && typeof blog.thumbnail === 'object' ? (blog.thumbnail.alt || blogTitle) : blogTitle;
+                  const blogAuthorInitial = (blogAuthorName || '?').charAt(0).toUpperCase();
+                  return (
                   <tr 
-                    key={blog._id}
+                    key={blogId}
                     className="hover:bg-slate-950/25 transition-colors text-xs text-slate-300"
                   >
                     
                     {/* Thumbnail Column */}
                     <td className="py-3 px-5">
                       <div className="w-14 h-9 rounded-lg border border-slate-800 bg-slate-950 overflow-hidden shrink-0 flex items-center justify-center">
-                        {(typeof blog.thumbnail === 'object' ? blog.thumbnail.url : blog.thumbnail) ? (
+                        {blogThumbnail ? (
                           <img 
-                            src={typeof blog.thumbnail === 'object' ? blog.thumbnail.url : blog.thumbnail} 
-                            alt={blog.title} 
+                            src={blogThumbnail}
+                            alt={blogThumbnailAlt}
                             referrerPolicy="no-referrer"
                             className="w-full h-full object-cover"
                           />
@@ -200,14 +220,14 @@ export default function BlogManagementTab({
                     <td className="py-3 px-5 max-w-xs lg:max-w-md">
                       <div className="space-y-1">
                         <span className="font-bold text-white hover:text-indigo-400 transition-colors cursor-pointer block text-sm truncate" onClick={() => onPreviewBlog(blog)}>
-                          {blog.title}
+                          {blogTitle}
                         </span>
-                        {blog.excerpt && (
-                          <p className="text-xs text-slate-400 line-clamp-1 italic">{blog.excerpt}</p>
+                        {blogExcerpt && (
+                          <p className="text-xs text-slate-400 line-clamp-1 italic">{blogExcerpt}</p>
                         )}
-                        {blog.tags && blog.tags.length > 0 && (
+                        {blogTags.length > 0 && (
                           <div className="flex flex-wrap gap-1">
-                            {blog.tags.slice(0, 3).map((tag, idx) => (
+                            {blogTags.slice(0, 3).map((tag, idx) => (
                               <span key={idx} className="px-1 text-[11px] font-semibold text-slate-500 uppercase">
                                 #{tag}
                               </span>
@@ -221,17 +241,17 @@ export default function BlogManagementTab({
                     <td className="py-3 px-5">
                       <div className="flex items-center gap-1.5">
                         <div className="w-5 h-5 rounded-full bg-slate-850 flex items-center justify-center text-xs font-bold text-indigo-400 shrink-0 border border-slate-800">
-                          {(typeof blog.author === 'object' ? blog.author.name : blog.author || '').charAt(0)}
+                          {blogAuthorInitial}
                         </div>
                         <span className="font-medium text-slate-200">
-                          {typeof blog.author === 'object' ? blog.author.name : blog.author}
+                          {blogAuthorName}
                         </span>
                       </div>
                     </td>
 
                     {/* Status badge Column */}
                     <td className="py-3 px-5">
-                      {blog.status === 'Published' ? (
+                      {blogStatus === 'Published' ? (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-indigo-950/40 border border-indigo-900/40 text-indigo-400 rounded-md text-xs font-bold">
                           <span className="w-1.5 h-1.5 rounded-full bg-indigo-400"></span>
                           <span>Published</span>
@@ -248,16 +268,16 @@ export default function BlogManagementTab({
                     <td className="py-3 px-5">
                       <div className="flex items-center gap-1 font-mono text-slate-400">
                         <ViewIcon className="w-3.5 h-3.5 text-slate-600" />
-                        <span>{blog.views || 0}</span>
+                        <span>{blogViews}</span>
                       </div>
                     </td>
 
                     {/* Published Date Column */}
                     <td className="py-3 px-5 font-mono text-slate-400">
-                      {blog.publishDate ? (
+                      {blogPublishDate ? (
                         <div className="flex items-center gap-1">
                           <Calendar className="w-3.5 h-3.5 text-slate-600" />
-                          <span>{blog.publishDate}</span>
+                          <span>{blogPublishDate}</span>
                         </div>
                       ) : (
                         <span className="text-slate-600 italic">Not Scheduled</span>
@@ -285,7 +305,7 @@ export default function BlogManagementTab({
                         </button>
                         <button
                           type="button"
-                          onClick={() => onDeleteBlog(blog._id)}
+                          onClick={() => onDeleteBlog(blogId)}
                           className="p-1.5 hover:bg-slate-900 text-slate-400 hover:text-red-400 rounded-lg border border-transparent hover:border-slate-800 transition-all cursor-pointer"
                           title="Delete"
                         >
@@ -295,7 +315,8 @@ export default function BlogManagementTab({
                     </td>
 
                   </tr>
-                ))
+                  );
+                })
               )}
             </tbody>
           </table>
@@ -309,18 +330,29 @@ export default function BlogManagementTab({
               <span>No blog posts found matching your filters.</span>
             </div>
           ) : (
-            filteredBlogs.map(blog => (
+            filteredBlogs.map((blog, blogIdx) => {
+              const blogTitle = blog?.title || 'Untitled Blog';
+              const blogStatus = blog?.status || 'Draft';
+              const blogId = blog?._id || blog?.id || `blog-m-${blogIdx}`;
+              const blogAuthorName = blog?.author && typeof blog.author === 'object'
+                ? (blog.author.name || 'Unknown')
+                : (blog?.author || 'Unknown');
+              const blogThumbnail = blog?.thumbnail && typeof blog.thumbnail === 'object'
+                ? (blog.thumbnail.url || '')
+                : (blog?.thumbnail || '');
+              const blogViews = blog?.views != null ? blog.views : 0;
+              const blogPublishDate = blog?.publishDate || '';
+              return (
               <div 
-                key={blog._id} 
+                key={blogId}
                 className="p-4 space-y-4 hover:bg-slate-950/10 transition-colors"
               >
-                {/* Header info */}
                 <div className="flex gap-3">
                   <div className="w-16 h-11 rounded-lg border border-slate-800 bg-slate-950 overflow-hidden shrink-0 flex items-center justify-center">
-                    {(typeof blog.thumbnail === 'object' ? blog.thumbnail.url : blog.thumbnail) ? (
+                    {blogThumbnail ? (
                       <img 
-                        src={typeof blog.thumbnail === 'object' ? blog.thumbnail.url : blog.thumbnail} 
-                        alt={blog.title} 
+                        src={blogThumbnail}
+                        alt={blogTitle}
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-cover"
                       />
@@ -333,10 +365,10 @@ export default function BlogManagementTab({
                       onClick={() => onPreviewBlog(blog)}
                       className="font-bold text-white hover:text-indigo-400 transition-colors text-sm cursor-pointer block truncate"
                     >
-                      {blog.title}
+                      {blogTitle}
                     </span>
                     <div className="flex flex-wrap items-center gap-2">
-                      {blog.status === 'Published' ? (
+                      {blogStatus === 'Published' ? (
                         <span className="inline-flex items-center gap-1 text-indigo-400 text-[11px] font-bold">
                           <span className="w-1 h-1 rounded-full bg-indigo-400"></span>
                           <span>Published</span>
@@ -351,28 +383,24 @@ export default function BlogManagementTab({
                   </div>
                 </div>
 
-                {/* Sub-details */}
                 <div className="grid grid-cols-2 gap-2 text-xs text-slate-400 bg-slate-950/40 p-2.5 border border-slate-850/60 rounded-xl">
                   <div>
                     <span className="text-[11px] font-bold text-slate-500 block uppercase">AUTHOR</span>
-                    <span className="text-slate-200 font-medium">
-                      {typeof blog.author === 'object' ? blog.author.name : blog.author}
-                    </span>
+                    <span className="text-slate-200 font-medium">{blogAuthorName}</span>
                   </div>
                   <div>
                     <span className="text-[11px] font-bold text-slate-500 block uppercase">VIEWS</span>
                     <span className="text-slate-200 font-mono font-medium flex items-center gap-1">
                       <ViewIcon className="w-3.5 h-3.5 text-slate-600" />
-                      <span>{blog.views || 0}</span>
+                      <span>{blogViews}</span>
                     </span>
                   </div>
                   <div className="col-span-2">
                     <span className="text-[11px] font-bold text-slate-500 block uppercase">PUBLISHED DATE</span>
-                    <span className="text-slate-200 font-mono">{blog.publishDate || 'Draft'}</span>
+                    <span className="text-slate-200 font-mono">{blogPublishDate || 'Draft'}</span>
                   </div>
                 </div>
 
-                {/* Actions row */}
                 <div className="flex justify-end gap-2 pt-1 border-t border-slate-800/30">
                   <button
                     type="button"
@@ -392,14 +420,15 @@ export default function BlogManagementTab({
                   </button>
                   <button
                     type="button"
-                    onClick={() => onDeleteBlog(blog._id)}
+                    onClick={() => onDeleteBlog(blogId)}
                     className="py-1.5 px-2 bg-slate-950 hover:bg-red-950/30 border border-slate-850 hover:border-red-900/55 text-slate-400 hover:text-red-400 text-[11px] font-semibold rounded-lg flex items-center transition-all cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
               </div>
-            ))
+              );
+            })
           )}
         </div>
 

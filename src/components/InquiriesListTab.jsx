@@ -46,15 +46,16 @@ const [statusFilter, setStatusFilter] = useState("All");
       },
     });
 
-    return data.inquiries;
+    return Array.isArray(data?.inquiries) ? data.inquiries : [];
   },
 });
 
   // Statistics
   const stats = useMemo(() => {
-    const total = inquiries.length;
-    const unread = inquiries.filter(i => i.status === 'Unread').length;
-    const contacted = inquiries.filter(i => i.status === 'Contacted').length;
+    const safe = Array.isArray(inquiries) ? inquiries : [];
+    const total = safe.length;
+    const unread = safe.filter(i => i?.status === 'Unread').length;
+    const contacted = safe.filter(i => i?.status === 'Contacted').length;
     
     return { total, unread, contacted };
   }, [inquiries]);

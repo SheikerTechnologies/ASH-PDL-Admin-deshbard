@@ -1,9 +1,16 @@
 export function formatDate(dateString) {
-  return new Date(dateString).toLocaleDateString(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
+  if (!dateString) return 'Unknown Date';
+  try {
+    const d = new Date(dateString);
+    if (isNaN(d.getTime())) return 'Unknown Date';
+    return d.toLocaleDateString(undefined, {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    });
+  } catch {
+    return 'Unknown Date';
+  }
 }
 
 export function isValidUrl(string) {

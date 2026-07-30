@@ -186,9 +186,9 @@ export default function LayoutDesignsTab({
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {layouts.map((layout) => (
+              {layouts.map((layout, lIdx) => (
                 <div 
-                  key={layout._id}
+                  key={layout?._id || `layout-${lIdx}`}
                   className="bg-slate-900 border border-slate-800/80 hover:border-slate-700/80 rounded-2xl overflow-hidden transition-all duration-300 group flex flex-col justify-between shadow-md"
                 >
                   <div>
@@ -219,19 +219,17 @@ export default function LayoutDesignsTab({
                       <div className="flex items-center gap-2 text-[10px] text-slate-500 font-mono">
                         <Calendar className="w-3.5 h-3.5 text-slate-600" />
                         <span>
-                          {new Date(layout.createdAt).toLocaleDateString(undefined, { 
-                            year: 'numeric', 
-                            month: 'short', 
-                            day: 'numeric' 
-                          })}
+                          {layout?.createdAt
+                            ? (() => { try { const d = new Date(layout.createdAt); return isNaN(d.getTime()) ? 'Unknown Date' : d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }); } catch { return 'Unknown Date'; } })()
+                            : 'Unknown Date'}
                         </span>
                       </div>
 
                       <h3 className="text-sm font-bold text-slate-100 leading-snug group-hover:text-indigo-400 transition-colors">
-                        {layout.title}
+                        {layout?.title || 'Untitled Layout'}
                       </h3>
 
-                      {layout.description && (
+                      {layout?.description && (
                         <p className="text-xs text-slate-400 leading-relaxed line-clamp-3">
                           {layout.description}
                         </p>
@@ -257,7 +255,7 @@ export default function LayoutDesignsTab({
                     )}
 
                     <div className="flex items-center justify-between gap-3 text-[10px] font-bold text-slate-500 font-mono">
-                      <span>ID: {layout._id}</span>
+                      <span>ID: {layout?._id || layout?.id || 'N/A'}</span>
                       
                       <div className="flex items-center gap-1.5">
                         <button
@@ -303,7 +301,7 @@ export default function LayoutDesignsTab({
               </button>
               <div>
                 <h3 className="text-md font-bold text-slate-100">
-                  {editingLayout ? `Edit "${editingLayout.title}"` : 'Create Layout Design'}
+                  {editingLayout ? `Edit "${editingLayout?.title || 'Untitled'}"` : 'Create Layout Design'}
                 </h3>
                 <p className="text-[11px] text-slate-500">
                   Establish a beautiful page template linking real blueprints with downloadable files

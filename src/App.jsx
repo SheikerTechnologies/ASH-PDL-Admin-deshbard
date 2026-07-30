@@ -66,7 +66,7 @@ export default function App() {
     queryKey: ["inquiries"],
     queryFn: async () => {
       const { data } = await axiosInstance.get("/inquiries");
-      return data.inquiries;
+      return Array.isArray(data?.inquiries) ? data.inquiries : [];
     },
   });
 
@@ -101,7 +101,7 @@ export default function App() {
     queryFn: async () => {
       const { data } = await axiosInstance.get("/layouts");
 
-      return data;
+      return Array.isArray(data) ? data : [];
     },
   });
 
@@ -113,7 +113,7 @@ export default function App() {
     queryFn: async () => {
       const { data } = await axiosInstance.get(`/blogs?search=${search}`);
 
-      return data;
+      return Array.isArray(data) ? data : [];
     },
   });
 
@@ -487,7 +487,7 @@ export default function App() {
         blogsCount={blogs.length}
         designsCount={designs.length}
         layoutsCount={layouts.length}
-        inquiriesCount={inquiries.filter((i) => i.status === "Unread").length}
+        inquiriesCount={Array.isArray(inquiries) ? inquiries.filter((i) => i?.status === "Unread").length : 0}
       />
 
       {/* Main View Area */}
@@ -495,31 +495,35 @@ export default function App() {
         {/* Tab Switcher Controller */}
         <div id="active-tab-container" className="max-w-6xl mx-auto">
           {activeTab === "overview" && (
-            <OverviewTab
-              projects={projects}
-              blogs={blogs}
-              inquiries={inquiries}
-              designs={designs}
-              layouts={layouts}
-              onNavigateToProjects={() => setActiveTab("projects")}
-              onNavigateToAddProject={() => {
-                setProjectToEdit(null);
-                setActiveTab("add_project");
-              }}
-              onNavigateToBlogs={() => setActiveTab("blogs")}
-              onNavigateToAddBlog={handleAddNewBlogTrigger}
-              onNavigateToDesigns={() => setActiveTab("designs")}
-              onNavigateToLayouts={() => setActiveTab("layouts")}
-              onNavigateToInquiries={() => setActiveTab("inquiries")}
-            />
+            <ErrorBoundary>
+              <OverviewTab
+                projects={projects}
+                blogs={blogs}
+                inquiries={inquiries}
+                designs={designs}
+                layouts={layouts}
+                onNavigateToProjects={() => setActiveTab("projects")}
+                onNavigateToAddProject={() => {
+                  setProjectToEdit(null);
+                  setActiveTab("add_project");
+                }}
+                onNavigateToBlogs={() => setActiveTab("blogs")}
+                onNavigateToAddBlog={handleAddNewBlogTrigger}
+                onNavigateToDesigns={() => setActiveTab("designs")}
+                onNavigateToLayouts={() => setActiveTab("layouts")}
+                onNavigateToInquiries={() => setActiveTab("inquiries")}
+              />
+            </ErrorBoundary>
           )}
 
           {activeTab === "inquiries" && (
-            <InquiriesListTab
-              inquiries={inquiries}
-              onUpdateStatus={handleUpdateInquiryStatus}
-              onDeleteInquiry={handleDeleteInquiry}
-            />
+            <ErrorBoundary>
+              <InquiriesListTab
+                inquiries={inquiries}
+                onUpdateStatus={handleUpdateInquiryStatus}
+                onDeleteInquiry={handleDeleteInquiry}
+              />
+            </ErrorBoundary>
           )}
 
           {activeTab === "projects" && (
@@ -541,62 +545,72 @@ export default function App() {
           )}
 
           {activeTab === "add_project" && (
-            <ProjectFormTab
-              projectToEdit={projectToEdit}
-              onSave={handleSaveProject}
-              onCancel={() => {
-                setProjectToEdit(null);
-                setActiveTab("projects");
-              }}
-              onBackToDashboard={() => {
-                setProjectToEdit(null);
-                setActiveTab("overview");
-              }}
-              isSubmitting={createProjectMutation.isPending || updateProjectMutation.isPending}
-            />
+            <ErrorBoundary>
+              <ProjectFormTab
+                projectToEdit={projectToEdit}
+                onSave={handleSaveProject}
+                onCancel={() => {
+                  setProjectToEdit(null);
+                  setActiveTab("projects");
+                }}
+                onBackToDashboard={() => {
+                  setProjectToEdit(null);
+                  setActiveTab("overview");
+                }}
+                isSubmitting={createProjectMutation.isPending || updateProjectMutation.isPending}
+              />
+            </ErrorBoundary>
           )}
 
           {activeTab === "designs" && (
-            <DesignWorkTab
-              triggerToast={triggerToast}
-            />
+            <ErrorBoundary>
+              <DesignWorkTab
+                triggerToast={triggerToast}
+              />
+            </ErrorBoundary>
           )}
 
           {activeTab === "layouts" && (
-            <LayoutDesignsTab
-              layouts={layouts}
-              onSaveLayout={handleSaveLayout}
-              onDeleteLayout={handleDeleteLayout}
-              triggerToast={triggerToast}
-              isSubmitting={createLayoutMutation.isPending || updateLayoutMutation.isPending}
-            />
+            <ErrorBoundary>
+              <LayoutDesignsTab
+                layouts={layouts}
+                onSaveLayout={handleSaveLayout}
+                onDeleteLayout={handleDeleteLayout}
+                triggerToast={triggerToast}
+                isSubmitting={createLayoutMutation.isPending || updateLayoutMutation.isPending}
+              />
+            </ErrorBoundary>
           )}
 
           {activeTab === "blogs" && (
-            <BlogManagementTab
-              blogs={blogs}
-              blogsLoading={blogsLoading}
-              onAddNewBlog={handleAddNewBlogTrigger}
-              onEditBlog={handleEditBlogTrigger}
-              onDeleteBlog={handleDeleteBlog}
-              onPreviewBlog={handlePreviewBlogTrigger}
-            />
+            <ErrorBoundary>
+              <BlogManagementTab
+                blogs={blogs}
+                blogsLoading={blogsLoading}
+                onAddNewBlog={handleAddNewBlogTrigger}
+                onEditBlog={handleEditBlogTrigger}
+                onDeleteBlog={handleDeleteBlog}
+                onPreviewBlog={handlePreviewBlogTrigger}
+              />
+            </ErrorBoundary>
           )}
 
           {activeTab === "add_blog" && (
-            <BlogFormTab
-              blogToEdit={blogToEdit}
-              onSave={handleSaveBlog}
-              onCancel={() => {
-                setBlogToEdit(null);
-                setActiveTab("blogs");
-              }}
-              onBackToDashboard={() => {
-                setBlogToEdit(null);
-                setActiveTab("overview");
-              }}
-              isSubmitting={createBlogMutation.isPending || updateBlogMutation.isPending}
-            />
+            <ErrorBoundary>
+              <BlogFormTab
+                blogToEdit={blogToEdit}
+                onSave={handleSaveBlog}
+                onCancel={() => {
+                  setBlogToEdit(null);
+                  setActiveTab("blogs");
+                }}
+                onBackToDashboard={() => {
+                  setBlogToEdit(null);
+                  setActiveTab("overview");
+                }}
+                isSubmitting={createBlogMutation.isPending || updateBlogMutation.isPending}
+              />
+            </ErrorBoundary>
           )}
         </div>
       </main>
@@ -604,19 +618,21 @@ export default function App() {
       {/* Embedded Floating Modals */}
 
       {/* Blog Viewer/Preview Modal */}
-      <BlogPreviewModal
-        isOpen={isBlogPreviewOpen}
-        onClose={() => {
-          setIsBlogPreviewOpen(false);
-          setSelectedBlogForPreview(null);
-        }}
-        blog={selectedBlogForPreview}
-      />
+      <ErrorBoundary>
+        <BlogPreviewModal
+          isOpen={isBlogPreviewOpen}
+          onClose={() => {
+            setIsBlogPreviewOpen(false);
+            setSelectedBlogForPreview(null);
+          }}
+          blog={selectedBlogForPreview}
+        />
+      </ErrorBoundary>
 
       <ConfirmDialog
         isOpen={!!deleteConfirmBlogId}
         title="Delete Blog Post?"
-        message={`Are you sure you want to delete "${blogs.find((b) => b._id === deleteConfirmBlogId)?.title || "this article"}"? This action cannot be undone.`}
+        message={`Are you sure you want to delete "${(Array.isArray(blogs) ? blogs.find((b) => b?._id === deleteConfirmBlogId)?.title : null) || "this article"}"? This action cannot be undone.`}
         onConfirm={() => {
           executeDeleteBlog(deleteConfirmBlogId);
           setDeleteConfirmBlogId(null);

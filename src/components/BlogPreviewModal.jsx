@@ -136,17 +136,17 @@ export default function BlogPreviewModal({ isOpen, onClose, blog }) {
                     case 'heading':
                       return (
                         <h2 key={idx} className="text-lg md:text-xl font-bold text-white tracking-tight pt-3">
-                          {block.text}
+                          {block?.text || ''}
                         </h2>
                       );
                     case 'paragraph':
                       return (
                         <p key={idx} className="text-xs md:text-sm text-slate-300 leading-relaxed font-normal whitespace-pre-line">
-                          {block.text}
+                          {block?.text || ''}
                         </p>
                       );
                     case 'image':
-                      return block.url ? (
+                      return block?.url ? (
                         <div key={idx} className="my-6 rounded-2xl overflow-hidden border border-slate-800 bg-slate-950 max-h-[350px]">
                           <img 
                             src={block.url} 
@@ -159,7 +159,7 @@ export default function BlogPreviewModal({ isOpen, onClose, blog }) {
                     case 'quote':
                       return (
                         <blockquote key={idx} className="my-6 border-l-4 border-indigo-500 pl-4 py-1 italic text-slate-300 bg-slate-950/40 p-4 rounded-r-xl text-xs md:text-sm">
-                          {block.text}
+                          {block?.text || ''}
                         </blockquote>
                       );
                     case 'divider':
@@ -169,10 +169,10 @@ export default function BlogPreviewModal({ isOpen, onClose, blog }) {
                     case 'list':
                       return (
                         <ul key={idx} className="list-none space-y-2 pl-2">
-                          {block.items && block.items.map((item, itemIdx) => (
+                          {(Array.isArray(block?.items) ? block.items : []).map((item, itemIdx) => (
                             <li key={itemIdx} className="flex items-start gap-2.5 text-xs md:text-sm text-slate-300 leading-relaxed">
                               <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 shrink-0 mt-2"></span>
-                              <span>{item}</span>
+                              <span>{item || ''}</span>
                             </li>
                           ))}
                         </ul>
@@ -180,21 +180,21 @@ export default function BlogPreviewModal({ isOpen, onClose, blog }) {
                     case 'code':
                       return (
                         <div key={idx} className="my-4 bg-slate-950 border border-slate-800 rounded-xl overflow-hidden">
-                          {block.language && (
+                          {block?.language && (
                             <div className="px-4 py-1.5 bg-slate-900 border-b border-slate-800 text-[10px] font-mono text-slate-500 uppercase tracking-wider">
                               {block.language}
                             </div>
                           )}
                           <pre className="p-4 overflow-x-auto">
-                            <code className="text-xs font-mono text-slate-200 leading-relaxed whitespace-pre">{block.code}</code>
+                            <code className="text-xs font-mono text-slate-200 leading-relaxed whitespace-pre">{block?.code || ''}</code>
                           </pre>
                         </div>
                       );
                     case 'video':
-                      return block.url ? (
+                      return block?.url ? (
                         <div key={idx} className="my-6 aspect-video rounded-2xl overflow-hidden border border-slate-800 bg-slate-950">
                           <iframe
-                            src={block.url.replace('watch?v=', 'embed/')}
+                            src={String(block.url).replace('watch?v=', 'embed/')}
                             title="Video"
                             className="w-full h-full"
                             allowFullScreen
@@ -204,16 +204,16 @@ export default function BlogPreviewModal({ isOpen, onClose, blog }) {
                     case 'callout':
                       return (
                         <div key={idx} className={`my-4 p-4 rounded-xl border text-xs md:text-sm leading-relaxed ${
-                          block.style === 'warning' ? 'bg-amber-950/20 border-amber-800/40 text-amber-300' :
-                          block.style === 'success' ? 'bg-emerald-950/20 border-emerald-800/40 text-emerald-300' :
-                          block.style === 'danger' ? 'bg-red-950/20 border-red-800/40 text-red-300' :
+                          block?.style === 'warning' ? 'bg-amber-950/20 border-amber-800/40 text-amber-300' :
+                          block?.style === 'success' ? 'bg-emerald-950/20 border-emerald-800/40 text-emerald-300' :
+                          block?.style === 'danger' ? 'bg-red-950/20 border-red-800/40 text-red-300' :
                           'bg-indigo-950/20 border-indigo-800/40 text-indigo-300'
                         }`}>
                           <div className="flex items-start gap-2">
                             <span className="font-bold text-sm shrink-0">
-                              {block.style === 'warning' ? '⚠' : block.style === 'success' ? '✓' : block.style === 'danger' ? '✗' : 'ℹ'}
+                              {block?.style === 'warning' ? '⚠' : block?.style === 'success' ? '✓' : block?.style === 'danger' ? '✗' : 'ℹ'}
                             </span>
-                            <span>{block.text}</span>
+                            <span>{block?.text || ''}</span>
                           </div>
                         </div>
                       );
@@ -221,10 +221,10 @@ export default function BlogPreviewModal({ isOpen, onClose, blog }) {
                       return (
                         <div key={idx} className="my-4">
                           <a
-                            href={block.url}
+                            href={block?.url || '#'}
                             className="inline-block py-2.5 px-5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-xl transition-colors shadow-lg shadow-indigo-950/35"
                           >
-                            {block.text || 'Learn More'}
+                            {block?.text || 'Learn More'}
                           </a>
                         </div>
                       );
@@ -232,20 +232,20 @@ export default function BlogPreviewModal({ isOpen, onClose, blog }) {
                       return (
                         <div key={idx} className="my-6 overflow-x-auto border border-slate-800 rounded-xl">
                           <table className="w-full text-left text-xs md:text-sm">
-                            {block.headers && block.headers.length > 0 && (
+                            {Array.isArray(block?.headers) && block.headers.length > 0 && (
                               <thead>
                                 <tr className="bg-slate-900 border-b border-slate-800">
                                   {block.headers.map((header, hIdx) => (
-                                    <th key={hIdx} className="px-4 py-2.5 font-bold text-slate-300 uppercase tracking-wider">{header}</th>
+                                    <th key={hIdx} className="px-4 py-2.5 font-bold text-slate-300 uppercase tracking-wider">{header || ''}</th>
                                   ))}
                                 </tr>
                               </thead>
                             )}
                             <tbody>
-                              {(block.rows || []).map((row, rIdx) => (
+                              {(Array.isArray(block?.rows) ? block.rows : []).map((row, rIdx) => (
                                 <tr key={rIdx} className="border-b border-slate-800/50 last:border-0">
-                                  {row.map((cell, cIdx) => (
-                                    <td key={cIdx} className="px-4 py-2.5 text-slate-300">{cell}</td>
+                                  {(Array.isArray(row) ? row : []).map((cell, cIdx) => (
+                                    <td key={cIdx} className="px-4 py-2.5 text-slate-300">{cell ?? ''}</td>
                                   ))}
                                 </tr>
                               ))}

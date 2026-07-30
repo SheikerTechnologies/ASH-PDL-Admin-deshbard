@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 
 export default function OverviewTab({ 
-  projects, 
+  projects = [],
   blogs = [],
   designs = [],
   layouts = [],
@@ -28,12 +28,17 @@ export default function OverviewTab({
   onNavigateToLayouts,
   onNavigateToInquiries
 }) {
-  const totalProjects = projects.length;
-  const totalBlogs = blogs.length;
-  const totalDesigns = designs.length;
-  const totalLayouts = layouts.length;
-  const totalInquiries = inquiries.length;
-  const unreadInquiries = inquiries.filter(i => i.status === 'Unread').length;
+  const safeProjects = Array.isArray(projects) ? projects : [];
+  const safeBlogs = Array.isArray(blogs) ? blogs : [];
+  const safeDesigns = Array.isArray(designs) ? designs : [];
+  const safeLayouts = Array.isArray(layouts) ? layouts : [];
+  const safeInquiries = Array.isArray(inquiries) ? inquiries : [];
+  const totalProjects = safeProjects.length;
+  const totalBlogs = safeBlogs.length;
+  const totalDesigns = safeDesigns.length;
+  const totalLayouts = safeLayouts.length;
+  const totalInquiries = safeInquiries.length;
+  const unreadInquiries = safeInquiries.filter(i => i?.status === 'Unread').length;
 
   return (
     <div id="overview-tab-root" className="min-h-[50vh] flex flex-col items-center justify-center py-6 px-4 animate-fade-in font-sans">

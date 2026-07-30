@@ -3,6 +3,7 @@ import DesignCard from './DesignCard';
 import EmptyState from './EmptyState';
 
 export default function DesignList({ designs, isLoading, onAddNew, onEdit, onDelete }) {
+  const safeDesigns = Array.isArray(designs) ? designs : [];
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-slate-900/60 p-6 border border-slate-800 rounded-2xl">
@@ -29,16 +30,16 @@ export default function DesignList({ designs, isLoading, onAddNew, onEdit, onDel
         <div className="bg-slate-900/30 border border-slate-800/80 rounded-2xl py-20 px-4 text-center">
           <p className="text-sm text-slate-400">Loading designs...</p>
         </div>
-      ) : designs.length === 0 ? (
+      ) : safeDesigns.length === 0 ? (
         <EmptyState
           title="No Design Portfolios Uploaded"
           message='Click "Create Design Post" above to upload your first architectural display containing gorgeous multiple image sliders!'
         />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {designs.map((design) => (
+          {safeDesigns.map((design) => (
             <DesignCard
-              key={design._id || design.id}
+              key={design?._id || design?.id || Math.random()}
               design={design}
               onEdit={onEdit}
               onDelete={onDelete}
