@@ -86,7 +86,7 @@ setSecretKey("");
           <Home className="w-6 h-6 text-slate-950" />
         </div>
         <h1 className="text-2xl font-bold text-white tracking-tight">
-          AHS-PLD <br /> AA-Admin Dashboard
+          AHS-PLD <br /> Main git push -u origin mainAdmin Dashboard
         </h1>
         <p className="text-slate-400 text-xs mt-1">
           Property Portfolio & Project Administration
