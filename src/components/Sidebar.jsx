@@ -4,7 +4,7 @@
  */
 
 import React from 'react';
-import { LayoutDashboard, ListFilter, PlusCircle, LogOut, Shield, Home, Menu, X, BookOpen, PenSquare, Images, Layers, Inbox } from 'lucide-react';
+import { LayoutDashboard, Building2, LogOut, Shield, Menu, X, Newspaper, Palette, LayoutTemplate, Inbox } from 'lucide-react';
 
 export default function Sidebar({
   activeTab,
@@ -36,28 +36,28 @@ export default function Sidebar({
     {
       id: 'projects',
       label: 'Manage Projects',
-      icon: ListFilter,
+      icon: Building2,
       description: 'Browse, edit & remove',
       badge: projectsCount,
     },
     {
       id: 'designs',
       label: 'Our Design Work',
-      icon: Images,
+      icon: Palette,
       description: 'Renderings & photo series',
       badge: designsCount,
     },
     {
       id: 'layouts',
       label: 'Layout Designs',
-      icon: Layers,
+      icon: LayoutTemplate,
       description: 'Specs & PDF documents',
       badge: layoutsCount,
     },
     {
       id: 'blogs',
       label: 'Blog Management',
-      icon: BookOpen,
+      icon: Newspaper,
       description: 'Manage articles & news',
       badge: blogsCount,
     },
@@ -68,8 +68,8 @@ export default function Sidebar({
       {/* Mobile Header */}
       <header id="mobile-sidebar-header" className="lg:hidden bg-slate-900 border-b border-slate-800 h-14 px-4 flex items-center justify-between sticky top-0 z-40 w-full">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 bg-indigo-500 rounded-lg flex items-center justify-center">
-            <Home className="w-4 h-4 text-slate-950" />
+          <div className="w-8 h-8 rounded-lg flex items-center justify-center overflow-hidden">
+            <img src="/assets/ahspdl1.png" alt="AHS-PDL Logo" className="w-full h-full object-contain" />
           </div>
           <span className="font-bold text-white text-sm">AHS-PDL</span>
         </div>
@@ -99,8 +99,8 @@ export default function Sidebar({
       >
         {/* Brand Section */}
         <div className="h-16 border-b border-slate-800 px-5 flex items-center gap-3 select-none shrink-0">
-          <div className="w-8 h-8 bg-indigo-500 rounded-lg flex items-center justify-center">
-            <Home className="w-4.5 h-4.5 text-slate-950 stroke-[2]" />
+          <div className="w-8 h-8 rounded-lg flex items-center justify-center overflow-hidden">
+            <img src="/assets/ahspdl1.png" alt="AHS-PDL Logo" className="w-full h-full object-contain" />
           </div>
           <div>
             <h2 className="font-bold text-white text-lg leading-none">ASH-PDL</h2>

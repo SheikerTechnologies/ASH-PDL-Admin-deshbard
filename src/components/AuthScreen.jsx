@@ -4,7 +4,7 @@
  */
 
 import React, { useState } from 'react';
-import { Mail, Lock, ShieldCheck, Home, Eye, EyeOff } from 'lucide-react';
+import { Mail, Lock, ShieldCheck, Eye, EyeOff } from 'lucide-react';
 import axiosInstance from '../api/axios';
 
 export default function AuthScreen({ onLoginSuccess }) {
@@ -82,11 +82,11 @@ setSecretKey("");
       
       {/* Brand Header */}
       <div className="mb-8 flex flex-col items-center text-center select-none">
-        <div className="w-12 h-12 bg-indigo-500 rounded-xl flex items-center justify-center shadow-md mb-3">
-          <Home className="w-6 h-6 text-slate-950" />
+        <div className="w-14 h-14 rounded-xl flex items-center justify-center shadow-md mb-3 overflow-hidden">
+          <img src="/assets/ahspdl1.png" alt="AHS-PLD Logo" className="w-full h-full object-contain" />
         </div>
         <h1 className="text-2xl font-bold text-white tracking-tight">
-          AHS-PLD <br />Main Admin Dashboard
+          AHS-PLD <br />Admin Dashboard
         </h1>
         <p className="text-slate-400 text-xs mt-1">
           Property Portfolio & Project Administration

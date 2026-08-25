@@ -5,12 +5,11 @@
 
 import React from 'react';
 import { 
-  FolderKanban, 
-  Plus, 
+  Building2, 
   ArrowRight,
-  BookOpen,
-  Images,
-  Layers,
+  Newspaper,
+  Palette,
+  LayoutTemplate,
   Inbox
 } from 'lucide-react';
 
@@ -46,144 +45,8 @@ export default function OverviewTab({
         
         {/* Simple elegant illustration cards for count */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-          
-          {/* Card 1: Active Projects */}
-          <div className="relative bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800 rounded-3xl p-5 shadow-2xl overflow-hidden group">
-            <div className="absolute -top-12 -right-12 w-32 h-32 bg-indigo-500/10 rounded-full blur-2xl pointer-events-none group-hover:bg-indigo-500/20 transition-all duration-300"></div>
-            
-            <div className="relative space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-indigo-950/40 border border-indigo-800/50 text-indigo-400">
-                  <FolderKanban className="w-5.5 h-5.5" />
-                </div>
-                <button
-                  type="button"
-                  onClick={onNavigateToProjects}
-                  className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-white rounded-lg transition-all cursor-pointer"
-                  title="View Projects"
-                >
-                  <ArrowRight className="w-4 h-4 text-indigo-400" />
-                </button>
-              </div>
-
-              <div className="space-y-1">
-                <span className="block text-4xl font-bold tracking-tight text-white font-mono">
-                  {totalProjects}
-                </span>
-                <p className="text-[10px] font-bold tracking-wider uppercase text-indigo-400/90">
-                  Active Projects
-                </p>
-              </div>
-
-              <div className="border-t border-slate-800/60 pt-3 text-[10px] text-slate-400 leading-relaxed">
-                Your portfolio has <span className="text-white font-medium">{totalProjects}</span> listed properties.
-              </div>
-            </div>
-          </div>
-
-          {/* Card 2: Design Portfolios */}
-          <div className="relative bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800 rounded-3xl p-5 shadow-2xl overflow-hidden group">
-            <div className="absolute -top-12 -right-12 w-32 h-32 bg-indigo-500/10 rounded-full blur-2xl pointer-events-none group-hover:bg-indigo-500/20 transition-all duration-300"></div>
-            
-            <div className="relative space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-indigo-950/40 border border-indigo-800/50 text-indigo-400">
-                  <Images className="w-5.5 h-5.5" />
-                </div>
-                <button
-                  type="button"
-                  onClick={onNavigateToDesigns}
-                  className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-white rounded-lg transition-all cursor-pointer"
-                  title="View Designs"
-                >
-                  <ArrowRight className="w-4 h-4 text-indigo-400" />
-                </button>
-              </div>
-
-              <div className="space-y-1">
-                <span className="block text-4xl font-bold tracking-tight text-white font-mono">
-                  {totalDesigns}
-                </span>
-                <p className="text-[10px] font-bold tracking-wider uppercase text-indigo-400/90">
-                  Design Works
-                </p>
-              </div>
-
-              <div className="border-t border-slate-800/60 pt-3 text-[10px] text-slate-400 leading-relaxed">
-                You have <span className="text-white font-medium">{totalDesigns}</span> high-end galleries uploaded.
-              </div>
-            </div>
-          </div>
-
-          {/* Card 3: Layout Designs */}
-          <div className="relative bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800 rounded-3xl p-5 shadow-2xl overflow-hidden group">
-            <div className="absolute -top-12 -right-12 w-32 h-32 bg-indigo-500/10 rounded-full blur-2xl pointer-events-none group-hover:bg-indigo-500/20 transition-all duration-300"></div>
-            
-            <div className="relative space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-indigo-950/40 border border-indigo-800/50 text-indigo-400">
-                  <Layers className="w-5.5 h-5.5" />
-                </div>
-                <button
-                  type="button"
-                  onClick={onNavigateToLayouts}
-                  className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-white rounded-lg transition-all cursor-pointer"
-                  title="View Layouts"
-                >
-                  <ArrowRight className="w-4 h-4 text-indigo-400" />
-                </button>
-              </div>
-
-              <div className="space-y-1">
-                <span className="block text-4xl font-bold tracking-tight text-white font-mono">
-                  {totalLayouts}
-                </span>
-                <p className="text-[10px] font-bold tracking-wider uppercase text-indigo-400/90">
-                  Layout Designs
-                </p>
-              </div>
-
-              <div className="border-t border-slate-800/60 pt-3 text-[10px] text-slate-400 leading-relaxed">
-                You have <span className="text-white font-medium">{totalLayouts}</span> layout files registered.
-              </div>
-            </div>
-          </div>
-
-          {/* Card 4: Active Blogs */}
-          <div className="relative bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800 rounded-3xl p-5 shadow-2xl overflow-hidden group">
-            <div className="absolute -top-12 -right-12 w-32 h-32 bg-indigo-500/10 rounded-full blur-2xl pointer-events-none group-hover:bg-indigo-500/20 transition-all duration-300"></div>
-            
-            <div className="relative space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-indigo-950/40 border border-indigo-800/50 text-indigo-400">
-                  <BookOpen className="w-5.5 h-5.5" />
-                </div>
-                <button
-                  type="button"
-                  onClick={onNavigateToBlogs}
-                  className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-white rounded-lg transition-all cursor-pointer"
-                  title="View Blogs"
-                >
-                  <ArrowRight className="w-4 h-4 text-indigo-400" />
-                </button>
-              </div>
-
-              <div className="space-y-1">
-                <span className="block text-4xl font-bold tracking-tight text-white font-mono">
-                  {totalBlogs}
-                </span>
-                <p className="text-[10px] font-bold tracking-wider uppercase text-indigo-400/90">
-                  Active Blogs
-                </p>
-              </div>
-
-              <div className="border-t border-slate-800/60 pt-3 text-[10px] text-slate-400 leading-relaxed">
-                Your news section has <span className="text-white font-medium">{totalBlogs}</span> drafted or published articles.
-              </div>
-            </div>
-          </div>
-
-          {/* Card 5: Client Inquiries */}
+         
+          {/* Card 1: Client Inquiries */}
           <div className="relative bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800 rounded-3xl p-5 shadow-2xl overflow-hidden group">
             <div className="absolute -top-12 -right-12 w-32 h-32 bg-indigo-500/10 rounded-full blur-2xl pointer-events-none group-hover:bg-indigo-500/20 transition-all duration-300"></div>
             
@@ -222,7 +85,143 @@ export default function OverviewTab({
                 Received <span className="text-white font-medium">{totalInquiries}</span> custom contact forms from clients.
               </div>
             </div>
+          </div> 
+          {/* Card 2: Active Projects */}
+          <div className="relative bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800 rounded-3xl p-5 shadow-2xl overflow-hidden group">
+            <div className="absolute -top-12 -right-12 w-32 h-32 bg-indigo-500/10 rounded-full blur-2xl pointer-events-none group-hover:bg-indigo-500/20 transition-all duration-300"></div>
+            
+            <div className="relative space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-indigo-950/40 border border-indigo-800/50 text-indigo-400">
+                  <Building2 className="w-5.5 h-5.5" />
+                </div>
+                <button
+                  type="button"
+                  onClick={onNavigateToProjects}
+                  className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-white rounded-lg transition-all cursor-pointer"
+                  title="View Projects"
+                >
+                  <ArrowRight className="w-4 h-4 text-indigo-400" />
+                </button>
+              </div>
+
+              <div className="space-y-1">
+                <span className="block text-4xl font-bold tracking-tight text-white font-mono">
+                  {totalProjects}
+                </span>
+                <p className="text-[10px] font-bold tracking-wider uppercase text-indigo-400/90">
+                  Active Projects
+                </p>
+              </div>
+
+              <div className="border-t border-slate-800/60 pt-3 text-[10px] text-slate-400 leading-relaxed">
+                Your portfolio has <span className="text-white font-medium">{totalProjects}</span> listed properties.
+              </div>
+            </div>
           </div>
+
+          {/* Card 3: Design Portfolios */}
+          <div className="relative bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800 rounded-3xl p-5 shadow-2xl overflow-hidden group">
+            <div className="absolute -top-12 -right-12 w-32 h-32 bg-indigo-500/10 rounded-full blur-2xl pointer-events-none group-hover:bg-indigo-500/20 transition-all duration-300"></div>
+            
+            <div className="relative space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-indigo-950/40 border border-indigo-800/50 text-indigo-400">
+                  <Palette className="w-5.5 h-5.5" />
+                </div>
+                <button
+                  type="button"
+                  onClick={onNavigateToDesigns}
+                  className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-white rounded-lg transition-all cursor-pointer"
+                  title="View Designs"
+                >
+                  <ArrowRight className="w-4 h-4 text-indigo-400" />
+                </button>
+              </div>
+
+              <div className="space-y-1">
+                <span className="block text-4xl font-bold tracking-tight text-white font-mono">
+                  {totalDesigns}
+                </span>
+                <p className="text-[10px] font-bold tracking-wider uppercase text-indigo-400/90">
+                  Design Works
+                </p>
+              </div>
+
+              <div className="border-t border-slate-800/60 pt-3 text-[10px] text-slate-400 leading-relaxed">
+                You have <span className="text-white font-medium">{totalDesigns}</span> high-end galleries uploaded.
+              </div>
+            </div>
+          </div>
+
+          {/* Card 4: Layout Designs */}
+          <div className="relative bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800 rounded-3xl p-5 shadow-2xl overflow-hidden group">
+            <div className="absolute -top-12 -right-12 w-32 h-32 bg-indigo-500/10 rounded-full blur-2xl pointer-events-none group-hover:bg-indigo-500/20 transition-all duration-300"></div>
+            
+            <div className="relative space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-indigo-950/40 border border-indigo-800/50 text-indigo-400">
+                  <LayoutTemplate className="w-5.5 h-5.5" />
+                </div>
+                <button
+                  type="button"
+                  onClick={onNavigateToLayouts}
+                  className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-white rounded-lg transition-all cursor-pointer"
+                  title="View Layouts"
+                >
+                  <ArrowRight className="w-4 h-4 text-indigo-400" />
+                </button>
+              </div>
+
+              <div className="space-y-1">
+                <span className="block text-4xl font-bold tracking-tight text-white font-mono">
+                  {totalLayouts}
+                </span>
+                <p className="text-[10px] font-bold tracking-wider uppercase text-indigo-400/90">
+                  Layout Designs
+                </p>
+              </div>
+
+              <div className="border-t border-slate-800/60 pt-3 text-[10px] text-slate-400 leading-relaxed">
+                You have <span className="text-white font-medium">{totalLayouts}</span> layout files registered.
+              </div>
+            </div>
+          </div>
+
+          {/* Card 5: Active Blogs */}
+          <div className="relative bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800 rounded-3xl p-5 shadow-2xl overflow-hidden group">
+            <div className="absolute -top-12 -right-12 w-32 h-32 bg-indigo-500/10 rounded-full blur-2xl pointer-events-none group-hover:bg-indigo-500/20 transition-all duration-300"></div>
+            
+            <div className="relative space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-indigo-950/40 border border-indigo-800/50 text-indigo-400">
+                  <Newspaper className="w-5.5 h-5.5" />
+                </div>
+                <button
+                  type="button"
+                  onClick={onNavigateToBlogs}
+                  className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-white rounded-lg transition-all cursor-pointer"
+                  title="View Blogs"
+                >
+                  <ArrowRight className="w-4 h-4 text-indigo-400" />
+                </button>
+              </div>
+
+              <div className="space-y-1">
+                <span className="block text-4xl font-bold tracking-tight text-white font-mono">
+                  {totalBlogs}
+                </span>
+                <p className="text-[10px] font-bold tracking-wider uppercase text-indigo-400/90">
+                  Active Blogs
+                </p>
+              </div>
+
+              <div className="border-t border-slate-800/60 pt-3 text-[10px] text-slate-400 leading-relaxed">
+                Your news section has <span className="text-white font-medium">{totalBlogs}</span> drafted or published articles.
+              </div>
+            </div>
+          </div>
+
 
         </div>
 
