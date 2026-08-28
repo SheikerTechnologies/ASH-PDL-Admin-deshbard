@@ -10,9 +10,7 @@ import {
   Calendar, 
   Clock, 
   Tag, 
-  Layout, 
   Bookmark,
-  Share2,
   FileText
 } from 'lucide-react';
 

@@ -3,9 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
-import { 
-  X, 
+import React, { useState, useEffect } from 'react';import { 
   Plus, 
   Trash2, 
   ArrowUp, 
@@ -19,14 +17,10 @@ import {
   Layers, 
   BookOpen, 
   CheckCircle,
-  Eye,
-  FileText,
-  Upload,
-  Calendar,
-  Sparkles,
-  ChevronRight,
-  Settings,
-  Grid,
+  FileText, 
+  Upload, 
+  Settings, 
+  Grid, 
   ArrowLeft
 } from 'lucide-react';
 import { uploadImage } from '../api/upload';

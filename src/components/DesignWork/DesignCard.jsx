@@ -50,20 +50,25 @@ export default function DesignCard({ design, onEdit, onDelete }) {
         </div>
       </div>
 
-      <div className="px-5 pb-2">
-        {images.length > 1 && (
+      <div className="px-5 pb-2">          {images.length > 1 && (
           <div className="flex gap-1.5 overflow-x-auto py-1 scrollbar-none">
             {images.map((img, i) => (
               <div
                 key={i}
                 className="w-10 h-8 rounded-md overflow-hidden bg-slate-950 border border-slate-800/80 shrink-0"
               >
-                <img
-                  src={img || ''}
-                  alt=""
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover opacity-60 hover:opacity-100 transition-opacity"
-                />
+                {img ? (
+                  <img
+                    src={img}
+                    alt=""
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover opacity-60 hover:opacity-100 transition-opacity"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center">
+                    <ImageIcon className="w-3 h-3 text-slate-700" />
+                  </div>
+                )}
               </div>
             ))}
           </div>

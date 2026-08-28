@@ -7,19 +7,12 @@ import React, { useState } from 'react';
 import { 
   Plus, 
   Search, 
-  Filter, 
   Edit3, 
   Trash2, 
-  Eye, 
-  Calendar, 
-  BookOpen, 
-  TrendingUp, 
-  Eye as ViewIcon, 
-  ChevronDown,
+  Eye,
+  Calendar,
+  BookOpen,
   ArrowUpDown,
-  MoreVertical,
-  SlidersHorizontal,
-  Bookmark,
   FileText
 } from 'lucide-react';
 
@@ -163,7 +156,6 @@ export default function BlogManagementTab({
                 <th className="py-4 px-5">Title</th>
                 <th className="py-4 px-5">Author</th>
                 <th className="py-4 px-5">Status</th>
-                <th className="py-4 px-5">Views</th>
                 <th className="py-4 px-5">Published Date</th>
                 <th className="py-4 px-5 text-right">Actions</th>
               </tr>
@@ -171,7 +163,7 @@ export default function BlogManagementTab({
             <tbody className="divide-y divide-slate-800/60">
               {filteredBlogs.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="text-center py-16 text-slate-500 text-xs">
+                  <td colSpan={6} className="text-center py-16 text-slate-500 text-xs">
                     <FileText className="w-8 h-8 text-slate-600 mx-auto mb-2 opacity-50" />
                     <span>No blog posts found matching your active filters.</span>
                   </td>
@@ -181,14 +173,12 @@ export default function BlogManagementTab({
                   const blogTitle = blog?.title || 'Untitled Blog';
                   const blogExcerpt = blog?.excerpt || '';
                   const blogTags = Array.isArray(blog?.tags) ? blog.tags : [];
-                  const blogViews = blog?.views != null ? blog.views : 0;
                   const blogPublishDate = blog?.publishDate || '';
                   const blogStatus = blog?.status || 'Draft';
                   const blogId = blog?._id || blog?.id || `blog-${blogIdx}`;
                   const blogAuthorName = blog?.author && typeof blog.author === 'object'
                     ? (blog.author.name || 'Unknown')
                     : (blog?.author || 'Unknown');
-                  const blogAvatar = blog?.author && typeof blog.author === 'object' ? (blog.author.avatar || '') : '';
                   const blogThumbnail = blog?.thumbnail && typeof blog.thumbnail === 'object'
                     ? (blog.thumbnail.url || '')
                     : (blog?.thumbnail || '');
@@ -264,14 +254,6 @@ export default function BlogManagementTab({
                       )}
                     </td>
 
-                    {/* Views Column */}
-                    <td className="py-3 px-5">
-                      <div className="flex items-center gap-1 font-mono text-slate-400">
-                        <ViewIcon className="w-3.5 h-3.5 text-slate-600" />
-                        <span>{blogViews}</span>
-                      </div>
-                    </td>
-
                     {/* Published Date Column */}
                     <td className="py-3 px-5 font-mono text-slate-400">
                       {blogPublishDate ? (
@@ -340,7 +322,6 @@ export default function BlogManagementTab({
               const blogThumbnail = blog?.thumbnail && typeof blog.thumbnail === 'object'
                 ? (blog.thumbnail.url || '')
                 : (blog?.thumbnail || '');
-              const blogViews = blog?.views != null ? blog.views : 0;
               const blogPublishDate = blog?.publishDate || '';
               return (
               <div 
@@ -387,13 +368,6 @@ export default function BlogManagementTab({
                   <div>
                     <span className="text-[11px] font-bold text-slate-500 block uppercase">AUTHOR</span>
                     <span className="text-slate-200 font-medium">{blogAuthorName}</span>
-                  </div>
-                  <div>
-                    <span className="text-[11px] font-bold text-slate-500 block uppercase">VIEWS</span>
-                    <span className="text-slate-200 font-mono font-medium flex items-center gap-1">
-                      <ViewIcon className="w-3.5 h-3.5 text-slate-600" />
-                      <span>{blogViews}</span>
-                    </span>
                   </div>
                   <div className="col-span-2">
                     <span className="text-[11px] font-bold text-slate-500 block uppercase">PUBLISHED DATE</span>

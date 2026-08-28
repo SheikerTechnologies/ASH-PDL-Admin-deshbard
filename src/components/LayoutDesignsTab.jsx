@@ -16,7 +16,6 @@ import {
   Loader2, 
   Calendar, 
   X,
-  Sparkles,
   ExternalLink,
   Layers,
   FileDown

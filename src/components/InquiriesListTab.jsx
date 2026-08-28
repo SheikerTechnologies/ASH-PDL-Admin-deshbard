@@ -14,8 +14,6 @@ import {
   Eye,
   X,
   Filter,
-  MessageSquare,
-  Sparkles,
   Calendar
 } from 'lucide-react';
 
