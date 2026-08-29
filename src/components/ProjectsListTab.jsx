@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Search, MapPin, Building2, Trash2, Edit, Eye, X,
   ShieldCheck, Sparkles, DollarSign, ArrowLeft, Plus, AlertTriangle
@@ -442,9 +443,11 @@ function ProjectDetailModal({ project, onClose, onEdit }) {
 }
 
 export default function ProjectsListTab({
-  projects, Search: searchValue, setSearch, projectsLoading,
-  onEditProject, onDeleteProject, onBack, onAddNewProject
+  projects, projectsLoading,
+  onEditProject, onDeleteProject
 }) {
+  const navigate = useNavigate();
+  const [searchValue, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [selectedProject, setSelectedProject] = useState(null);
   const [deleteConfirmProj, setDeleteConfirmProj] = useState(null);
@@ -464,7 +467,7 @@ export default function ProjectsListTab({
         <div className="flex items-center justify-between gap-4">
           <button
             type="button"
-            onClick={onBack}
+            onClick={() => navigate('/admin')}
             className="py-1.5 px-3 bg-slate-900 hover:bg-slate-850 text-slate-300 hover:text-white text-xs font-semibold rounded-lg border border-slate-800 transition-colors flex items-center gap-1.5 cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5 text-indigo-400" />
@@ -472,7 +475,7 @@ export default function ProjectsListTab({
           </button>
           <button
             type="button"
-            onClick={onAddNewProject}
+            onClick={() => navigate('/admin/projects/new')}
             className="py-1.5 px-3.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer shadow-lg shadow-indigo-900/10 hover:scale-102 active:scale-98"
           >
             <Plus className="w-3.5 h-3.5" />
@@ -566,7 +569,7 @@ export default function ProjectsListTab({
                 {validProjects.length === 0 && (
                   <button
                     type="button"
-                    onClick={onAddNewProject}
+                    onClick={() => navigate('/admin/projects/new')}
                     className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-lg transition-all cursor-pointer shadow-lg"
                   >
                     <Plus className="w-3.5 h-3.5" />

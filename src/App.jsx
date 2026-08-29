@@ -1,644 +1,229 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * App.jsx – Root component with React Router route definitions.
+ *
+ * Navigation is now URL-based:
+ *   /admin               → Dashboard Overview
+ *   /admin/projects      → Projects list
+ *   /admin/projects/new  → New project form
+ *   /admin/projects/edit/:id → Edit project form
+ *   /admin/designs       → Design Work
+ *   /admin/layouts       → Layout Designs
+ *   /admin/blogs         → Blog management
+ *   /admin/blogs/new     → New blog form
+ *   /admin/blogs/edit/:id → Edit blog form
+ *   /admin/inquiries     → Client Inquiries
  */
 
-import React, { useState, useEffect } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import React from "react";
+import { Routes, Route, Navigate, useNavigate, useOutletContext, useParams, useLocation } from "react-router-dom";
 
-import AuthScreen from "./components/AuthScreen";
-import Sidebar from "./components/Sidebar";
+import AdminLayout from "./components/AdminLayout";
+
+// Page-level components
 import OverviewTab from "./components/OverviewTab";
 import ProjectsListTab from "./components/ProjectsListTab";
 import ProjectFormTab from "./components/ProjectFormTab";
-import BlogManagementTab from "./components/BlogManagementTab";
-import BlogFormTab from "./components/BlogFormTab";
-import BlogPreviewModal from "./components/BlogPreviewModal";
 import DesignWorkTab from "./components/DesignWork/DesignWorkTab";
 import LayoutDesignsTab from "./components/LayoutDesignsTab";
+import BlogManagementTab from "./components/BlogManagementTab";
+import BlogFormTab from "./components/BlogFormTab";
 import InquiriesListTab from "./components/InquiriesListTab";
-import ConfirmDialog from "./components/ConfirmDialog";
-import ErrorBoundary from "./components/ErrorBoundary";
-import { Check } from "lucide-react";
-import axiosInstance from "./api/axios";
 
-export default function App() {
-  const [admin, setAdmin] = useState(null);
-  const [checkingAuth, setCheckingAuth] = useState(true);
+// ─── Page wrappers that pull shared context from AdminLayout ──────────
 
-  const [activeTab, setActiveTab] = useState("overview");
+function OverviewPage() {
+  const ctx = useOutletContext();
+  const navigate = useNavigate();
+  return (
+    <OverviewTab
+      projects={ctx.projects}
+      blogs={ctx.blogs}
+      inquiries={ctx.inquiries}
+      designs={ctx.designs}
+      layouts={ctx.layouts}
+      onNavigateToProjects={() => navigate("/admin/projects")}
+      onNavigateToAddProject={() => navigate("/admin/projects/new")}
+      onNavigateToBlogs={() => navigate("/admin/blogs")}
+      onNavigateToAddBlog={() => navigate("/admin/blogs/new")}
+      onNavigateToDesigns={() => navigate("/admin/designs")}
+      onNavigateToLayouts={() => navigate("/admin/layouts")}
+      onNavigateToInquiries={() => navigate("/admin/inquiries")}
+    />
+  );
+}
 
-  // Projects State
-  const [projectToEdit, setProjectToEdit] = useState(null);
-
-  // Blogs State
-  const [blogToEdit, setBlogToEdit] = useState(null);
-  const [isBlogPreviewOpen, setIsBlogPreviewOpen] = useState(false);
-  const [selectedBlogForPreview, setSelectedBlogForPreview] = useState(null);
-  const [deleteConfirmBlogId, setDeleteConfirmBlogId] = useState(null);
-
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [toastMessage, setToastMessage] = useState(null);
-  const [search, setSearch] = useState("");
-  const queryClient = useQueryClient();
-
-  // Load Admin Session & Data on Mount
-  useEffect(() => {
-    const verifyLogin = async () => {
-      try {
-        const { data } = await axiosInstance.get("/verify-token");
-
-        if (data.success) {
-          setAdmin(data.user);
-        }
-      } catch {
-        setAdmin(null);
-      } finally {
-        setCheckingAuth(false);
+function ProjectsListPage() {
+  const ctx = useOutletContext();
+  const navigate = useNavigate();
+  return (
+    <ProjectsListTab
+      projects={ctx.projects}
+      projectsLoading={ctx.projectsLoading}
+      onEditProject={(proj) =>
+        navigate(`/admin/projects/edit/${proj._id || proj.id}`, { state: { project: proj } })
       }
-    };
-
-    verifyLogin();
-  }, []);
-
-  // inquiries
-  const { data: inquiries = [], isLoading: inquiriesLoading } = useQuery({
-    queryKey: ["inquiries"],
-    queryFn: async () => {
-      const { data } = await axiosInstance.get("/inquiries");
-      return Array.isArray(data?.inquiries) ? data.inquiries : [];
-    },
-  });
-
-  //  project
-
-  const { data: projects = [], isLoading: projectsLoading } = useQuery({
-    queryKey: ["projects"],
-
-    queryFn: async () => {
-      const { data } = await axiosInstance.get(`/projects?search=${search}`);
-      return Array.isArray(data) ? data : [];
-    },
-  });
-
-  //  designs
-
-  const { data: designs = [] } = useQuery({
-    queryKey: ["designs"],
-
-    queryFn: async () => {
-      const { data } = await axiosInstance.get("/designs");
-
-      return Array.isArray(data) ? data : data?.designs || [];
-    },
-  });
-
-  //  layouts
-
-  const { data: layouts = [] } = useQuery({
-    queryKey: ["layouts"],
-
-    queryFn: async () => {
-      const { data } = await axiosInstance.get("/layouts");
-
-      return Array.isArray(data) ? data : [];
-    },
-  });
-
-  //  blogs
-
-  const { data: blogs = [], isLoading: blogsLoading } = useQuery({
-    queryKey: ["blogs"],
-
-    queryFn: async () => {
-      const { data } = await axiosInstance.get(`/blogs?search=${search}`);
-
-      return Array.isArray(data) ? data : [];
-    },
-  });
-
-  // Sync to local storage on inquiry updates
-
-  // Toast notifier
-  const triggerToast = (msg) => {
-    setToastMessage(msg);
-    setTimeout(() => {
-      setToastMessage(null);
-    }, 4000);
-  };
-
-  const handleLoginSuccess = (user) => {
-    setAdmin(user);
-    triggerToast("Signed in successfully.");
-  };
-
-  const handleLogout = async () => {
-    try {
-      await axiosInstance.post("/logout");
-
-      setAdmin(null);
-
-      setActiveTab("overview");
-      setProjectToEdit(null);
-      setBlogToEdit(null);
-      setIsBlogPreviewOpen(false);
-      setSidebarOpen(false);
-    } catch (error) {
-      console.log(error);
-    }
-  };
-
-  // Project managers
-  const createProjectMutation = useMutation({
-    mutationFn: (project) => {
-      return axiosInstance.post("/projects", project);
-    },
-    
-    onSuccess: () => {
-      
-      queryClient.invalidateQueries({
-        queryKey: ["projects"],
-      });
-
-      triggerToast("Project published.");
-
-      setProjectToEdit(null);
-      setActiveTab("projects");
-    },
-
-    onError: (err) => {
-      const msg = err?.response?.data?.message || err?.message || "Failed to create project.";
-      triggerToast(msg);
-    },
-  });
-
-  const updateProjectMutation = useMutation({
-    mutationFn: ({ id, data }) => axiosInstance.patch(`/projects/${id}`, data),
-
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["projects"],
-      });
-
-      triggerToast("Project updated.");
-
-      setProjectToEdit(null);
-      setActiveTab("projects");
-    },
-
-    onError: (err) => {
-      const msg = err?.response?.data?.message || err?.message || "Failed to update project.";
-      triggerToast(msg);
-    },
-  });
-
-  const deleteProjectMutation = useMutation({
-    mutationFn: (id) => axiosInstance.delete(`/projects/${id}`),
-
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["projects"],
-      });
-
-      triggerToast("Project deleted.");
-    },
-
-    onError: (err) => {
-      const msg = err?.response?.data?.message || err?.message || "Failed to delete project.";
-      triggerToast(msg);
-    },
-  });
-
-  const handleSaveProject = (project) => {
-    if (projectToEdit) {
-      updateProjectMutation.mutate({
-        id: projectToEdit._id,
-        data: project,
-      });
-    } else {
-      createProjectMutation.mutate(project);
-    }
-  };
-
-  const handleDeleteProject = (id) => {
-    deleteProjectMutation.mutate(id);
-  };
-
-  const handleEditTrigger = (proj) => {
-    setProjectToEdit(proj);
-    setActiveTab("add_project");
-  };
-
-  // Blog managers
-  const createBlogMutation = useMutation({
-    mutationFn: (blog) => {
-      return axiosInstance.post("/blogs", blog);
-    },
-
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["blogs"],
-      });
-
-      triggerToast("Blog post published.");
-
-      setBlogToEdit(null);
-      setActiveTab("blogs");
-    },
-
-    onError: (err) => {
-      const msg = err?.response?.data?.message || err?.message || "Failed to create blog.";
-      triggerToast(msg);
-    },
-  });
-
-  const updateBlogMutation = useMutation({
-    mutationFn: ({ id, data }) => axiosInstance.patch(`/blogs/${id}`, data),
-
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["blogs"],
-      });
-
-      triggerToast("Blog post updated.");
-
-      setBlogToEdit(null);
-      setActiveTab("blogs");
-    },
-
-    onError: (err) => {
-      const msg = err?.response?.data?.message || err?.message || "Failed to update blog.";
-      triggerToast(msg);
-    },
-  });
-
-  const deleteBlogMutation = useMutation({
-    mutationFn: (id) => axiosInstance.delete(`/blogs/${id}`),
-
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["blogs"],
-      });
-
-      triggerToast("Blog post deleted.");
-    },
-
-    onError: (err) => {
-      const msg = err?.response?.data?.message || err?.message || "Failed to delete blog.";
-      triggerToast(msg);
-    },
-  });
-
-  const handleAddNewBlogTrigger = () => {
-    setBlogToEdit(null);
-    setActiveTab("add_blog");
-  };
-
-  const handleEditBlogTrigger = (blog) => {
-    setBlogToEdit(blog);
-    setActiveTab("add_blog");
-  };
-
-  const handlePreviewBlogTrigger = (blog) => {
-    setSelectedBlogForPreview(blog);
-    setIsBlogPreviewOpen(true);
-  };
-
-  const handleSaveBlog = (blog) => {
-    const { _id, createdAt, updatedAt, views, ...cleanData } = blog;
-
-    if (blogToEdit) {
-      updateBlogMutation.mutate({ id: blogToEdit._id, data: cleanData });
-    } else {
-      createBlogMutation.mutate(cleanData);
-    }
-  };
-
-  const handleDeleteBlog = (blogId) => {
-    setDeleteConfirmBlogId(blogId);
-  };
-
-  const executeDeleteBlog = (blogId) => {
-    deleteBlogMutation.mutate(blogId);
-  };
-
-  // Layout Design managers
-  const createLayoutMutation = useMutation({
-    mutationFn: (layout) => {
-      return axiosInstance.post("/layouts", layout);
-    },
-
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["layouts"],
-      });
-
-      triggerToast("New layout successfully published!");
-
-      setActiveTab("layouts");
-    },
-
-    onError: (err) => {
-      const msg = err?.response?.data?.message || err?.message || "Failed to create layout.";
-      triggerToast(msg);
-    },
-  });
-
-  const updateLayoutMutation = useMutation({
-    mutationFn: ({ id, data }) => axiosInstance.patch(`/layouts/${id}`, data),
-
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["layouts"],
-      });
-
-      triggerToast("Layout updated successfully.");
-
-      setActiveTab("layouts");
-    },
-
-    onError: (err) => {
-      const msg = err?.response?.data?.message || err?.message || "Failed to update layout.";
-      triggerToast(msg);
-    },
-  });
-
-  const deleteLayoutMutation = useMutation({
-    mutationFn: (id) => axiosInstance.delete(`/layouts/${id}`),
-
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["layouts"],
-      });
-
-      triggerToast("Layout design successfully removed.");
-    },
-
-    onError: (err) => {
-      const msg = err?.response?.data?.message || err?.message || "Failed to delete layout.";
-      triggerToast(msg);
-    },
-  });
-
-  const handleSaveLayout = (payload, id) => {
-    if (id) {
-      updateLayoutMutation.mutate({ id, data: payload });
-    } else {
-      createLayoutMutation.mutate(payload);
-    }
-  };
-
-  const handleDeleteLayout = (layoutId) => {
-    deleteLayoutMutation.mutate(layoutId);
-  };
-
-  // Inquiry managers
-  const updateInquiryMutation = useMutation({
-    mutationFn: ({ id, status }) =>
-      axiosInstance.patch(`/inquiries/${id}`, {
-        status,
-      }),
-
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["inquiries"],
-      });
-
-      triggerToast("Status updated.");
-    },
-
-    onError: (err) => {
-      console.log(err);
-    },
-  });
-
-  const handleUpdateInquiryStatus = (id, newStatus) => {
-    updateInquiryMutation.mutate({
-      id,
-      status: newStatus,
-    });
-  };
-
-  const deleteInquiryMutation = useMutation({
-    mutationFn: (id) => axiosInstance.delete(`/inquiries/${id}`),
-
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["inquiries"],
-      });
-
-      triggerToast("Inquiry deleted.");
-    },
-
-    onError: (err) => {
-      console.log(err);
-    },
-  });
-
-  const handleDeleteInquiry = (id) => {
-    deleteInquiryMutation.mutate(id);
-  };
-
-  // If not logged in, render Auth Screen
-  if (checkingAuth) {
+      onDeleteProject={ctx.handleDeleteProject}
+      onAddNewProject={() => navigate("/admin/projects/new")}
+    />
+  );
+}
+
+function ProjectNewPage() {
+  const ctx = useOutletContext();
+  const navigate = useNavigate();
+  return (
+    <ProjectFormTab
+      projectToEdit={null}
+      onSave={ctx.handleSaveProject}
+      onCancel={() => navigate("/admin/projects")}
+      onBackToDashboard={() => navigate("/admin")}
+      isSubmitting={ctx.isSubmittingProject}
+    />
+  );
+}
+
+function ProjectEditPage() {
+  const ctx = useOutletContext();
+  const navigate = useNavigate();
+  const { id } = useParams();
+  const location = useLocation();
+
+  // Try location state first, then find from loaded projects
+  const projectFromState = location.state?.project;
+  const projectFromData = ctx.projects?.find((p) => (p._id || p.id) === id);
+  const projectToEdit = projectFromState || projectFromData || null;
+
+  if (!projectToEdit) {
     return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center text-white">
-        Checking authentication...
+      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center">
+        <p className="text-slate-400 text-sm">Loading project data...</p>
       </div>
     );
   }
 
-  if (!admin) {
-    return <AuthScreen onLoginSuccess={handleLoginSuccess} />;
+  return (
+    <ProjectFormTab
+      projectToEdit={projectToEdit}
+      onSave={ctx.handleSaveProject}
+      onCancel={() => navigate("/admin/projects")}
+      onBackToDashboard={() => navigate("/admin")}
+      isSubmitting={ctx.isSubmittingProject}
+    />
+  );
+}
+
+function DesignWorkPage() {
+  const ctx = useOutletContext();
+  return <DesignWorkTab triggerToast={ctx.triggerToast} />;
+}
+
+function LayoutsPage() {
+  const ctx = useOutletContext();
+  return (
+    <LayoutDesignsTab
+      layouts={ctx.layouts}
+      onSaveLayout={ctx.handleSaveLayout}
+      onDeleteLayout={ctx.handleDeleteLayout}
+      triggerToast={ctx.triggerToast}
+    />
+  );
+}
+
+function BlogsListPage() {
+  const ctx = useOutletContext();
+  const navigate = useNavigate();
+  return (
+    <BlogManagementTab
+      blogs={ctx.blogs}
+      blogsLoading={ctx.blogsLoading}
+      onAddNewBlog={() => navigate("/admin/blogs/new")}
+      onEditBlog={(blog) =>
+        navigate(`/admin/blogs/edit/${blog._id || blog.id}`, { state: { blog } })
+      }
+      onDeleteBlog={ctx.handleDeleteBlog}
+      onPreviewBlog={(blog) => {
+        ctx.setSelectedBlogForPreview(blog);
+        ctx.setIsBlogPreviewOpen(true);
+      }}
+    />
+  );
+}
+
+function BlogNewPage() {
+  const ctx = useOutletContext();
+  const navigate = useNavigate();
+  return (
+    <BlogFormTab
+      blogToEdit={null}
+      onSave={ctx.handleSaveBlog}
+      onCancel={() => navigate("/admin/blogs")}
+      onBackToDashboard={() => navigate("/admin")}
+    />
+  );
+}
+
+function BlogEditPage() {
+  const ctx = useOutletContext();
+  const navigate = useNavigate();
+  const { id } = useParams();
+  const location = useLocation();
+
+  const blogFromState = location.state?.blog;
+  const blogFromData = ctx.blogs?.find((b) => (b._id || b.id) === id);
+  const blogToEdit = blogFromState || blogFromData || null;
+
+  if (!blogToEdit) {
+    return (
+      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center">
+        <p className="text-slate-400 text-sm">Loading blog data...</p>
+      </div>
+    );
   }
 
   return (
-    <div
-      id="dashboard-app-shell"
-      className="min-h-screen bg-slate-950 text-slate-100 flex flex-col lg:flex-row font-sans"
-    >
-      {/* Toast Alert Banner */}
-      {toastMessage && (
-        <div className="fixed bottom-5 right-5 bg-slate-900 border border-slate-800 text-slate-100 py-3 px-5 rounded-xl shadow-xl flex items-center gap-3 z-50 animate-fade-in max-w-sm">
-          <div className="w-5 h-5 bg-indigo-500/10 rounded-full flex items-center justify-center shrink-0">
-            <Check className="w-3.5 h-3.5 text-indigo-400" />
-          </div>
-          <span className="text-xs font-medium">{toastMessage}</span>
-        </div>
-      )}
+    <BlogFormTab
+      blogToEdit={blogToEdit}
+      onSave={ctx.handleSaveBlog}
+      onCancel={() => navigate("/admin/blogs")}
+      onBackToDashboard={() => navigate("/admin")}
+    />
+  );
+}
 
-      {/* Sidebar Layout Navigation */}
-      <Sidebar
-        activeTab={activeTab}
-        onTabChange={(tab) => {
-          setActiveTab(tab);
-          if (tab !== "add_project") {
-            setProjectToEdit(null); // Clear editing if moving away
-          }
-          if (tab !== "add_blog") {
-            setBlogToEdit(null); // Clear editing if moving away
-          }
-        }}
-        adminEmail={admin?.email}
-        onLogout={handleLogout}
-        isOpen={sidebarOpen}
-        onToggle={() => setSidebarOpen(!sidebarOpen)}
-        projectsCount={projects.length}
-        blogsCount={blogs.length}
-        designsCount={designs.length}
-        layoutsCount={layouts.length}
-        inquiriesCount={Array.isArray(inquiries) ? inquiries.filter((i) => i?.status === "Unread").length : 0}
-      />
+function InquiriesPage() {
+  const ctx = useOutletContext();
+  return (
+    <InquiriesListTab
+      inquiries={ctx.inquiries}
+      onUpdateStatus={ctx.handleUpdateInquiryStatus}
+      onDeleteInquiry={ctx.handleDeleteInquiry}
+    />
+  );
+}
 
-      {/* Main View Area */}
-      <main className="flex-1 p-6 lg:p-10 overflow-y-auto max-w-full">
-        {/* Tab Switcher Controller */}
-        <div id="active-tab-container" className="max-w-6xl mx-auto">
-          {activeTab === "overview" && (
-            <ErrorBoundary>
-              <OverviewTab
-                projects={projects}
-                blogs={blogs}
-                inquiries={inquiries}
-                designs={designs}
-                layouts={layouts}
-                onNavigateToProjects={() => setActiveTab("projects")}
-                onNavigateToAddProject={() => {
-                  setProjectToEdit(null);
-                  setActiveTab("add_project");
-                }}
-                onNavigateToBlogs={() => setActiveTab("blogs")}
-                onNavigateToAddBlog={handleAddNewBlogTrigger}
-                onNavigateToDesigns={() => setActiveTab("designs")}
-                onNavigateToLayouts={() => setActiveTab("layouts")}
-                onNavigateToInquiries={() => setActiveTab("inquiries")}
-              />
-            </ErrorBoundary>
-          )}
+// ─── App root ─────────────────────────────────────────────────────────
 
-          {activeTab === "inquiries" && (
-            <ErrorBoundary>
-              <InquiriesListTab
-                inquiries={inquiries}
-                onUpdateStatus={handleUpdateInquiryStatus}
-                onDeleteInquiry={handleDeleteInquiry}
-              />
-            </ErrorBoundary>
-          )}
-
-          {activeTab === "projects" && (
-            <ErrorBoundary>
-              <ProjectsListTab
-                projects={projects}
-                Search={search}
-                setSearch={setSearch}
-                projectsLoading={projectsLoading}
-                onEditProject={handleEditTrigger}
-                onDeleteProject={handleDeleteProject}
-                onBack={() => setActiveTab("overview")}
-                onAddNewProject={() => {
-                  setProjectToEdit(null);
-                  setActiveTab("add_project");
-                }}
-              />
-            </ErrorBoundary>
-          )}
-
-          {activeTab === "add_project" && (
-            <ErrorBoundary>
-              <ProjectFormTab
-                projectToEdit={projectToEdit}
-                onSave={handleSaveProject}
-                onCancel={() => {
-                  setProjectToEdit(null);
-                  setActiveTab("projects");
-                }}
-                onBackToDashboard={() => {
-                  setProjectToEdit(null);
-                  setActiveTab("overview");
-                }}
-                isSubmitting={createProjectMutation.isPending || updateProjectMutation.isPending}
-              />
-            </ErrorBoundary>
-          )}
-
-          {activeTab === "designs" && (
-            <ErrorBoundary>
-              <DesignWorkTab
-                triggerToast={triggerToast}
-              />
-            </ErrorBoundary>
-          )}
-
-          {activeTab === "layouts" && (
-            <ErrorBoundary>
-              <LayoutDesignsTab
-                layouts={layouts}
-                onSaveLayout={handleSaveLayout}
-                onDeleteLayout={handleDeleteLayout}
-                triggerToast={triggerToast}
-                isSubmitting={createLayoutMutation.isPending || updateLayoutMutation.isPending}
-              />
-            </ErrorBoundary>
-          )}
-
-          {activeTab === "blogs" && (
-            <ErrorBoundary>
-              <BlogManagementTab
-                blogs={blogs}
-                blogsLoading={blogsLoading}
-                onAddNewBlog={handleAddNewBlogTrigger}
-                onEditBlog={handleEditBlogTrigger}
-                onDeleteBlog={handleDeleteBlog}
-                onPreviewBlog={handlePreviewBlogTrigger}
-              />
-            </ErrorBoundary>
-          )}
-
-          {activeTab === "add_blog" && (
-            <ErrorBoundary>
-              <BlogFormTab
-                blogToEdit={blogToEdit}
-                onSave={handleSaveBlog}
-                onCancel={() => {
-                  setBlogToEdit(null);
-                  setActiveTab("blogs");
-                }}
-                onBackToDashboard={() => {
-                  setBlogToEdit(null);
-                  setActiveTab("overview");
-                }}
-                isSubmitting={createBlogMutation.isPending || updateBlogMutation.isPending}
-              />
-            </ErrorBoundary>
-          )}
-        </div>
-      </main>
-
-      {/* Embedded Floating Modals */}
-
-      {/* Blog Viewer/Preview Modal */}
-      <ErrorBoundary>
-        <BlogPreviewModal
-          isOpen={isBlogPreviewOpen}
-          onClose={() => {
-            setIsBlogPreviewOpen(false);
-            setSelectedBlogForPreview(null);
-          }}
-          blog={selectedBlogForPreview}
-        />
-      </ErrorBoundary>
-
-      <ConfirmDialog
-        isOpen={!!deleteConfirmBlogId}
-        title="Delete Blog Post?"
-        message={`Are you sure you want to delete "${(Array.isArray(blogs) ? blogs.find((b) => b?._id === deleteConfirmBlogId)?.title : null) || "this article"}"? This action cannot be undone.`}
-        onConfirm={() => {
-          executeDeleteBlog(deleteConfirmBlogId);
-          setDeleteConfirmBlogId(null);
-        }}
-        onCancel={() => setDeleteConfirmBlogId(null)}
-      />
-    </div>
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/" element={<Navigate to="/admin" replace />} />
+      <Route path="/admin" element={<AdminLayout />}>
+        <Route index element={<OverviewPage />} />
+        <Route path="projects" element={<ProjectsListPage />} />
+        <Route path="projects/new" element={<ProjectNewPage />} />
+        <Route path="projects/edit/:id" element={<ProjectEditPage />} />
+        <Route path="designs" element={<DesignWorkPage />} />
+        <Route path="layouts" element={<LayoutsPage />} />
+        <Route path="blogs" element={<BlogsListPage />} />
+        <Route path="blogs/new" element={<BlogNewPage />} />
+        <Route path="blogs/edit/:id" element={<BlogEditPage />} />
+        <Route path="inquiries" element={<InquiriesPage />} />
+        <Route path="*" element={<Navigate to="/admin" replace />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/admin" replace />} />
+    </Routes>
   );
 }

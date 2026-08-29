@@ -1,14 +1,38 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * Sidebar.jsx – Navigation sidebar using React Router for URL-based routing.
+ *
+ * The active item is determined from the current URL (useLocation),
+ * not from a passed-in activeTab prop.
  */
 
 import React from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { LayoutDashboard, Building2, LogOut, Shield, Menu, X, Newspaper, Palette, LayoutTemplate, Inbox } from 'lucide-react';
 
+// Map route paths to sidebar item IDs for active-state detection
+const ROUTE_TO_ITEM = {
+  '/admin': 'overview',
+  '/admin/projects': 'projects',
+  '/admin/projects/new': 'projects',
+  '/admin/inquiries': 'inquiries',
+  '/admin/designs': 'designs',
+  '/admin/layouts': 'layouts',
+  '/admin/blogs': 'blogs',
+  '/admin/blogs/new': 'blogs',
+};
+
+function getActiveItemId(pathname) {
+  // Check exact match first, then prefix match for edit routes
+  if (ROUTE_TO_ITEM[pathname]) return ROUTE_TO_ITEM[pathname];
+  if (pathname.startsWith('/admin/projects/edit/')) return 'projects';
+  if (pathname.startsWith('/admin/blogs/edit/')) return 'blogs';
+  return 'overview';
+}
+
 export default function Sidebar({
-  activeTab,
-  onTabChange,
   adminEmail,
   onLogout,
   isOpen,
@@ -19,16 +43,22 @@ export default function Sidebar({
   layoutsCount = 0,
   inquiriesCount = 0,
 }) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const activeTab = getActiveItemId(location.pathname);
+
   const menuItems = [
     {
       id: 'overview',
       label: 'Dashboard Overview',
+      path: '/admin',
       icon: LayoutDashboard,
       description: 'Portfolio overview & charts',
     },
     {
       id: 'inquiries',
       label: 'Client Inquiries',
+      path: '/admin/inquiries',
       icon: Inbox,
       description: 'Manage client submissions',
       badge: inquiriesCount,
@@ -36,6 +66,7 @@ export default function Sidebar({
     {
       id: 'projects',
       label: 'Manage Projects',
+      path: '/admin/projects',
       icon: Building2,
       description: 'Browse, edit & remove',
       badge: projectsCount,
@@ -43,6 +74,7 @@ export default function Sidebar({
     {
       id: 'designs',
       label: 'Our Design Work',
+      path: '/admin/designs',
       icon: Palette,
       description: 'Renderings & photo series',
       badge: designsCount,
@@ -50,6 +82,7 @@ export default function Sidebar({
     {
       id: 'layouts',
       label: 'Layout Designs',
+      path: '/admin/layouts',
       icon: LayoutTemplate,
       description: 'Specs & PDF documents',
       badge: layoutsCount,
@@ -57,11 +90,19 @@ export default function Sidebar({
     {
       id: 'blogs',
       label: 'Blog Management',
+      path: '/admin/blogs',
       icon: Newspaper,
       description: 'Manage articles & news',
       badge: blogsCount,
     },
   ];
+
+  const handleNav = (path) => {
+    navigate(path);
+    if (window.innerWidth < 1024) {
+      onToggle();
+    }
+  };
 
   return (
     <>
@@ -117,12 +158,7 @@ export default function Sidebar({
               <button
                 key={item.id}
                 type="button"
-                onClick={() => {
-                  onTabChange(item.id);
-                  if (window.innerWidth < 1024) {
-                    onToggle();
-                  }
-                }}
+                onClick={() => handleNav(item.path)}
                 className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition-colors ${
                   isActive
                     ? 'bg-slate-800 text-white font-medium'
